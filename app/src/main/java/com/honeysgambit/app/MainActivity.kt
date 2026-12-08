@@ -2,6 +2,7 @@ package com.honeysgambit.app
 
 import android.os.Bundle
 import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
@@ -196,8 +197,9 @@ private fun HomeMenu(
 
 
 @Composable
-private fun LoveMatchScreen(onBack: () -> Unit, onStartMatch: (String) -> Unit) {
-    var roomCode by remember { mutableStateOf("") }
+private fun LoveMatchScreen(initialInviteCode: String = "", onBack: () -> Unit, onStartMatch: (String) -> Unit) {
+    val context = LocalContext.current
+    var roomCode by remember(initialInviteCode) { mutableStateOf(initialInviteCode) }
     var selectedMinutes by remember { mutableIntStateOf(5) }
     var selectedHostColor by remember { mutableStateOf("WHITE") }
     var activeRoomCode by remember { mutableStateOf("") }
@@ -341,6 +343,15 @@ private fun LoveMatchScreen(onBack: () -> Unit, onStartMatch: (String) -> Unit) 
                 Text("YOUR INVITATION CODE", color = Color(0xFFFFD9D4), fontSize = 10.sp, letterSpacing = 1.4.sp)
                 Text(activeRoomCode, color = Ivory, fontSize = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
                 TextButton(onClick = { roomCode = activeRoomCode }) { Text("COPY CODE MANUALLY: $activeRoomCode", color = Gold) }
+                OutlinedButton(onClick = {
+                    val share = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, "Join my private Honey's Gambit chess room. Enter code $activeRoomCode or open: honeysgambit://invite/$activeRoomCode")
+                    }
+                    context.startActivity(Intent.createChooser(share, "Share your chess invitation"))
+                }, modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Gold)) {
+                    Text("SHARE INVITATION", color = Ivory, fontWeight = FontWeight.Bold)
+                }
                 Text(roomStatus, color = Ivory, fontSize = 12.sp, textAlign = TextAlign.Center)
                 if (roomIsFull) {
                     Spacer(Modifier.height(8.dp))
@@ -524,11 +535,11 @@ private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Mo
 }
 
 @Composable
-private fun HoneyGambitApp() {
+private fun HoneyGambitApp(initialInviteCode: String = "") {
     var authenticated by remember { mutableStateOf(LoveMatchRepository.currentUid != null) }
     val chess = remember { Board() }
-    var showMenu by remember { mutableStateOf(true) }
-    var showLoveMatch by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(initialInviteCode.isBlank()) }
+    var showLoveMatch by remember { mutableStateOf(initialInviteCode.isNotBlank()) }
     var onlineRoomCode by remember { mutableStateOf("") }
     var menuNotice by remember { mutableStateOf("") }
     var positionVersion by remember { mutableIntStateOf(0) }
@@ -641,6 +652,7 @@ private fun HoneyGambitApp() {
                 )
             } else if (showLoveMatch) {
                 LoveMatchScreen(
+                    initialInviteCode = initialInviteCode,
                     onBack = { showLoveMatch = false },
                     onStartMatch = { code -> onlineRoomCode = code; showLoveMatch = false }
                 )
