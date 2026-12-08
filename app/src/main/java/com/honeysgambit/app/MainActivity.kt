@@ -549,7 +549,7 @@ private fun HoneyGambitApp() {
             if (showMenu) {
                 HomeMenu(
                     onPlay = { showMenu = false },
-                    onLove = { showLoveMatch = true },
+                    onLove = { showMenu = false; showLoveMatch = true },
                     onComputer = { menuNotice = "Computer opponents are being prepared for a future update." },
                     onPuzzles = { menuNotice = "Chess puzzles are coming in a future update." },
                     onLearn = { menuNotice = "Guided lessons are coming in a future update." },
