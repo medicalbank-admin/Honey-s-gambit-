@@ -21,7 +21,13 @@
         },
         "position": {
           ".write": "auth != null && auth.token.firebase.sign_in_provider == 'password' && (((data.child('turn').val() == 'WHITE') && ((root.child('rooms').child($code).child('settings').child('hostColor').val() == 'WHITE' && root.child('rooms').child($code).child('hostUid').val() == auth.uid) || (root.child('rooms').child($code).child('settings').child('hostColor').val() == 'BLACK' && root.child('rooms').child($code).child('guestUid').val() == auth.uid))) || ((data.child('turn').val() == 'BLACK') && ((root.child('rooms').child($code).child('settings').child('hostColor').val() == 'BLACK' && root.child('rooms').child($code).child('hostUid').val() == auth.uid) || (root.child('rooms').child($code).child('settings').child('hostColor').val() == 'WHITE' && root.child('rooms').child($code).child('guestUid').val() == auth.uid)))) && newData.child('turn').val() != data.child('turn').val() && newData.child('fen').isString() && newData.child('moveNumber').isNumber()",
-          ".validate": "newData.hasChildren(['fen', 'turn', 'moveNumber', 'lastMove'])",
+          ".validate": "newData.hasChildren(['fen', 'turn', 'moveNumber', 'lastMove', 'whiteMillis', 'blackMillis', 'turnStartedAt'])",
+          "turnStartedAt": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider == 'password' && root.child('rooms').child($code).child('guestUid').val() == auth.uid && data.val() == 0 && newData.isNumber()",
+            ".validate": "newData.isNumber()"
+          },
+          "whiteMillis": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "blackMillis": { ".validate": "newData.isNumber() && newData.val() >= 0" },
           "fen": { ".validate": "newData.isString()" },
           "turn": { ".validate": "newData.val() == 'WHITE' || newData.val() == 'BLACK'" },
           "moveNumber": { ".validate": "newData.isNumber() && newData.val() == data.val() + 1" },
