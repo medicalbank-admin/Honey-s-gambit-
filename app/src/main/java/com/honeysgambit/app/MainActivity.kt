@@ -93,97 +93,32 @@ private fun playChessFeedback(context: Context, event: String) {
 
 @Composable
 private fun ChessPieceArt(piece: Piece, modifier: Modifier = Modifier) {
-    // A real polygon mesh is generated from 3D radial profiles, then lit and
-    // perspective-projected into the square. This replaces the old flat vector silhouettes.
-    data class V3(val x: Float, val y: Float, val z: Float)
-    data class Face(val a: V3, val b: V3, val c: V3, val depth: Float)
+    // Every piece is drawn inside its own Compose grid cell. No independent
+    // world coordinates, perspective projection, or mesh scaling are involved.
     val isWhite = piece.name.startsWith("WHITE")
-    val base = if (isWhite) Color(0xFFF5E4C4) else Color(0xFF3B3530)
-    val dark = if (isWhite) Color(0xFF98734A) else Color(0xFF111214)
-    val profiles: List<Pair<Float, Float>> = when {
-        piece.name.endsWith("PAWN") -> listOf(.18f to 0f, .48f to .07f, .50f to .14f, .34f to .20f, .20f to .34f, .22f to .56f, .34f to .70f, .30f to .78f, .20f to .83f, .27f to .91f, .25f to 1.05f, .18f to 1.15f, .05f to 1.18f, 0f to 1.18f)
-        piece.name.endsWith("ROOK") -> listOf(.18f to 0f, .50f to .08f, .50f to .16f, .34f to .22f, .28f to .55f, .36f to .67f, .38f to .78f, .46f to .82f, .46f to .91f, .38f to .94f, .38f to 1.12f, .48f to 1.12f, .48f to 1.23f, .0f to 1.23f)
-        piece.name.endsWith("KNIGHT") -> listOf(.18f to 0f, .50f to .08f, .50f to .16f, .34f to .22f, .28f to .48f, .38f to .60f, .32f to .73f, .42f to .86f, .34f to 1.02f, .16f to 1.20f, .03f to 1.23f, 0f to 1.23f)
-        piece.name.endsWith("BISHOP") -> listOf(.18f to 0f, .50f to .08f, .50f to .16f, .34f to .22f, .25f to .52f, .35f to .68f, .32f to .83f, .24f to 1.00f, .12f to 1.17f, .02f to 1.28f, 0f to 1.28f)
-        piece.name.endsWith("QUEEN") -> listOf(.18f to 0f, .50f to .08f, .50f to .16f, .34f to .22f, .27f to .57f, .40f to .72f, .47f to .83f, .42f to .91f, .34f to 1.00f, .25f to 1.08f, .12f to 1.17f, .02f to 1.22f, 0f to 1.22f)
-        else -> listOf(.18f to 0f, .50f to .08f, .50f to .16f, .34f to .22f, .27f to .58f, .39f to .75f, .33f to .90f, .23f to 1.02f, .13f to 1.10f, .09f to 1.18f, .0f to 1.18f)
-    }
-    Canvas(modifier = modifier.padding(2.dp)) {
-        val segments = 48
-        val vertices = mutableListOf<List<V3>>()
-        profiles.forEachIndexed { ring, pair ->
-            val (radius, height) = pair
-            val points = (0 until segments).map { i ->
-                val angle = (i.toFloat() / segments) * (Math.PI * 2.0)
-                var r = radius
-                var y = height
-                // Distinct architectural crowns make the rook and queen recognisable in 3D.
-                if (piece.name.endsWith("ROOK") && ring >= profiles.size - 3) {
-                    val tooth = if ((i / 4) % 2 == 0) 1.12f else .88f
-                    r *= tooth
-                    if ((i / 4) % 2 == 0) y += .035f
-                }
-                if (piece.name.endsWith("QUEEN") && ring == profiles.size - 3) {
-                    r *= if (i % 8 == 0) 1.42f else .82f
-                }
-                V3((kotlin.math.cos(angle) * r).toFloat(), y, (kotlin.math.sin(angle) * r).toFloat())
-            }
-            vertices.add(points)
-        }
-        val faces = mutableListOf<Face>()
-        for (r in 0 until vertices.size - 1) {
-            for (i in 0 until segments) {
-                val a = vertices[r][i]
-                val b = vertices[r][(i + 1) % segments]
-                val c = vertices[r + 1][(i + 1) % segments]
-                val d = vertices[r + 1][i]
-                faces.add(Face(a, b, c, (a.z + b.z + c.z) / 3f))
-                faces.add(Face(a, c, d, (a.z + c.z + d.z) / 3f))
-            }
-        }
-        val angle = -.42f
-        val ca = kotlin.math.cos(angle)
-        val sa = kotlin.math.sin(angle)
-        val scale = size.minDimension * 3.15f
-        fun project(v: V3): Offset {
-            val rx = v.x * ca - v.z * sa
-            val rz = v.x * sa + v.z * ca
-            val perspective = 4.0f / (4.0f + rz)
-            return Offset(size.width / 2f + rx * scale * perspective,
-                size.height * .88f - (v.y - .58f) * scale * perspective)
-        }
-        faces.sortedBy { it.depth }.forEach { face ->
-            val ux = face.b.x - face.a.x; val uy = face.b.y - face.a.y; val uz = face.b.z - face.a.z
-            val vx = face.c.x - face.a.x; val vy = face.c.y - face.a.y; val vz = face.c.z - face.a.z
-            val nx = uy * vz - uz * vy
-            val ny = uz * vx - ux * vz
-            val nz = ux * vy - uy * vx
-            val length = kotlin.math.sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(.0001f)
-            val light = ((nx * -.45f + ny * .78f + nz * -.42f) / length).coerceIn(-1f, 1f)
-            val factor = (.48f + (light + 1f) * .31f).coerceIn(.35f, 1f)
-            val faceColor = Color(
-                (base.red * factor).coerceIn(0f, 1f),
-                (base.green * factor).coerceIn(0f, 1f),
-                (base.blue * factor).coerceIn(0f, 1f),
-                1f
-            )
-            val path = Path().apply {
-                moveTo(project(face.a).x, project(face.a).y)
-                lineTo(project(face.b).x, project(face.b).y)
-                lineTo(project(face.c).x, project(face.c).y)
-                close()
-            }
-            drawPath(path, faceColor)
-        }
-        // Small metallic finial details above the main 3D body.
-        if (piece.name.endsWith("KING")) {
-            val cx = size.width / 2f
-            drawLine(base.copy(alpha = .96f), Offset(cx, size.height * .06f), Offset(cx, size.height * .25f), size.minDimension * .085f)
-            drawLine(base.copy(alpha = .96f), Offset(cx - size.width * .09f, size.height * .12f), Offset(cx + size.width * .09f, size.height * .12f), size.minDimension * .075f)
-        }
-        if (piece.name.endsWith("BISHOP")) {
-            drawLine(dark.copy(alpha = .72f), Offset(size.width * .48f, size.height * .20f), Offset(size.width * .57f, size.height * .32f), size.minDimension * .045f)
-        }
+    val glyph = pieceGlyph(piece)
+    val pieceColor = if (isWhite) Color(0xFFFFF3D9) else Color(0xFF24211D)
+    val outline = if (isWhite) Color(0xFF5C4529) else Color(0xFFE0C28A)
+    Box(
+        modifier = modifier.padding(1.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = glyph,
+            color = pieceColor,
+            fontSize = 34.sp,
+            lineHeight = 36.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            style = androidx.compose.ui.text.TextStyle(
+                shadow = Shadow(
+                    color = outline.copy(alpha = if (isWhite) .78f else .62f),
+                    offset = Offset(0f, 1.5f),
+                    blurRadius = 2.5f
+                )
+            ),
+            maxLines = 1
+        )
     }
 }
 
@@ -1037,7 +972,8 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                 OnlineMatchScreen(roomCode = onlineRoomCode, onBack = { onlineRoomCode = ""; showLoveMatch = true })
             } else Column(
                 modifier = Modifier.fillMaxSize().statusBarsPadding()
-                    .navigationBarsPadding().padding(horizontal = 18.dp),
+                    .navigationBarsPadding().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
@@ -1178,7 +1114,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     Text("$moves half-moves", color = Color.Gray, fontSize = 10.sp)
                 }
                 Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth().weight(1f).background(Panel, RoundedCornerShape(9.dp)).padding(14.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().heightIn(min = 76.dp, max = 140.dp).background(Panel, RoundedCornerShape(9.dp)).padding(14.dp), contentAlignment = Alignment.Center) {
                     if (moveHistory.isEmpty()) {
                         Text("Your story begins with the first move.", color = Color(0xFFAAA69A), fontSize = 12.sp, textAlign = TextAlign.Center)
                     } else {
