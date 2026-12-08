@@ -512,9 +512,10 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                                             val next = if (board.sideToMove.name == "WHITE") "WHITE" else "BLACK"
                                             val moveLabel = "${move.from.toString().lowercase()}-${move.to.toString().lowercase()}"
                                             val now = LoveMatchRepository.currentServerTimeMillis()
-                                            val elapsed = if (room.turnStartedAt > 0L) (now - room.turnStartedAt).coerceAtLeast(0L) else 0L
-                                            val whiteLeft = (room.whiteMillis - if (room.turn == "WHITE") elapsed else 0L).coerceAtLeast(0L)
-                                            val blackLeft = (room.blackMillis - if (room.turn == "BLACK") elapsed else 0L).coerceAtLeast(0L)
+                                            val roomTurnStartedAt = room?.turnStartedAt ?: 0L
+                                            val elapsed = if (roomTurnStartedAt > 0L) (now - roomTurnStartedAt).coerceAtLeast(0L) else 0L
+                                            val whiteLeft = ((room?.whiteMillis ?: 300_000L) - if (room?.turn == "WHITE") elapsed else 0L).coerceAtLeast(0L)
+                                            val blackLeft = ((room?.blackMillis ?: 300_000L) - if (room?.turn == "BLACK") elapsed else 0L).coerceAtLeast(0L)
                                             LoveMatchRepository.publishPosition(roomCode, board.fen, next, moveLabel, whiteLeft, blackLeft) { result ->
                                                 syncing = false
                                                 result.onFailure {
