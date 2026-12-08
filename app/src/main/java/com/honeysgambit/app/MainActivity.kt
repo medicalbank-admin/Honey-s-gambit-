@@ -145,7 +145,7 @@ private fun HomeMenu(
             MenuTile("⚙", "SETTINGS", "Board & preferences", Modifier.weight(1f), onSettings)
         }
         Spacer(Modifier.weight(1f))
-        Text("HONEY'S GAMBIT  ·  VERSION 1.4.1", color = Color(0xFF77756B), fontSize = 9.sp, letterSpacing = 1.2.sp)
+        Text("HONEY'S GAMBIT  ·  VERSION 1.6.1", color = Color(0xFF77756B), fontSize = 9.sp, letterSpacing = 1.2.sp)
     }
     if (notice.isNotBlank()) {
         AlertDialog(onDismissRequest = onDismissNotice,
@@ -160,8 +160,70 @@ private fun HomeMenu(
 @Composable
 private fun LoveMatchScreen(onBack: () -> Unit) {
     var roomCode by remember { mutableStateOf("") }
-    var showCreateInfo by remember { mutableStateOf(false) }
-    var showJoinInfo by remember { mutableStateOf(false) }
+    var activeRoomCode by remember { mutableStateOf("") }
+    var currentUid by remember { mutableStateOf("") }
+    var roomStatus by remember { mutableStateOf("Create a room or enter an invitation code.") }
+    var error by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var roomIsFull by remember { mutableStateOf(false) }
+
+    fun createRoom() {
+        busy = true
+        error = ""
+        LoveMatchRepository.createRoom { result ->
+            busy = false
+            result.fold(
+                onSuccess = { code ->
+                    activeRoomCode = code
+                    roomCode = code
+                    currentUid = LoveMatchRepository.currentUid.orEmpty()
+                    roomStatus = "Private room created. Waiting for your wife to join."
+                },
+                onFailure = { error = it.message ?: "Could not create the room. Check Firebase rules and try again." }
+            )
+        }
+    }
+
+    fun joinRoom() {
+        busy = true
+        error = ""
+        LoveMatchRepository.joinRoom(roomCode) { result ->
+            busy = false
+            result.fold(
+                onSuccess = { code ->
+                    activeRoomCode = code
+                    currentUid = LoveMatchRepository.currentUid.orEmpty()
+                    roomStatus = "You joined the private room."
+                },
+                onFailure = { error = it.message ?: "Could not join this room. Check the code and Firebase rules." }
+            )
+        }
+    }
+
+    DisposableEffect(activeRoomCode) {
+        if (activeRoomCode.isBlank()) {
+            onDispose { }
+        } else {
+            val listener = LoveMatchRepository.observeRoom(
+                activeRoomCode,
+                onRoom = { room ->
+                    if (room == null) {
+                        roomStatus = "This room no longer exists."
+                        roomIsFull = false
+                    } else {
+                        roomIsFull = room.isFull
+                        roomStatus = when {
+                            room.status == "ACTIVE" && room.isFull -> "Both players connected. The private room is ready."
+                            else -> "Room created. Waiting for your wife to join."
+                        }
+                    }
+                },
+                onError = { error = it }
+            )
+            onDispose { LoveMatchRepository.removeRoomListener(activeRoomCode, listener) }
+        }
+    }
+
     Column(
         Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
             .background(Brush.verticalGradient(listOf(Color(0xFF24191B), Night, Color(0xFF0B0C0A))))
@@ -173,20 +235,21 @@ private fun LoveMatchScreen(onBack: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Text("PRIVATE MATCH", color = Gold, fontSize = 10.sp, letterSpacing = 1.5.sp)
         }
-        Spacer(Modifier.height(34.dp))
-        Text("♥", color = Color(0xFFFFC8C8), fontSize = 64.sp)
+        Spacer(Modifier.height(28.dp))
+        Text("♥", color = Color(0xFFFFC8C8), fontSize = 58.sp)
         Text("PLAY WITH MY LOVE", color = Ivory, fontSize = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Text("Two hearts. One chessboard.", color = Color(0xFFCEB9B5), fontSize = 13.sp)
-        Spacer(Modifier.height(30.dp))
+        Spacer(Modifier.height(26.dp))
         Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp))
             .border(1.dp, Gold.copy(alpha = .3f), RoundedCornerShape(18.dp)).padding(18.dp)) {
             Text("CREATE A PRIVATE ROOM", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.height(8.dp))
-            Text("Start a private match and invite your wife with a room code. Live rooms will activate after the Firebase connection is configured.", color = Ivory, fontSize = 13.sp)
+            Text("Create a unique invitation code and share it privately with your wife.", color = Ivory, fontSize = 13.sp)
             Spacer(Modifier.height(14.dp))
-            Button(onClick = { showCreateInfo = true }, modifier = Modifier.fillMaxWidth().height(50.dp),
+            Button(onClick = { createRoom() }, enabled = !busy && activeRoomCode.isBlank(),
+                modifier = Modifier.fillMaxWidth().height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
-                Text("CREATE PRIVATE ROOM", fontWeight = FontWeight.Bold)
+                Text(if (busy) "CONNECTING…" else "CREATE PRIVATE ROOM", fontWeight = FontWeight.Bold)
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -194,27 +257,39 @@ private fun LoveMatchScreen(onBack: () -> Unit) {
             .border(1.dp, Gold.copy(alpha = .3f), RoundedCornerShape(18.dp)).padding(18.dp)) {
             Text("JOIN A ROOM", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(value = roomCode, onValueChange = { roomCode = it.take(8).uppercase() },
-                modifier = Modifier.fillMaxWidth(), label = { Text("Enter your room code") },
-                singleLine = true, colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Gold, unfocusedBorderColor = Color.Gray,
+            OutlinedTextField(value = roomCode, onValueChange = { roomCode = it.filter { ch -> ch.isLetterOrDigit() }.take(6).uppercase() },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Six-character invitation code") },
+                singleLine = true, enabled = activeRoomCode.isBlank(),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Gold, unfocusedBorderColor = Color.Gray,
                     focusedLabelColor = Gold, cursorColor = Gold))
             Spacer(Modifier.height(10.dp))
-            OutlinedButton(onClick = { showJoinInfo = true }, enabled = roomCode.length >= 4,
+            OutlinedButton(onClick = { joinRoom() }, enabled = !busy && activeRoomCode.isBlank() && roomCode.length == 6,
                 modifier = Modifier.fillMaxWidth().height(50.dp), border = BorderStroke(1.dp, Gold)) {
                 Text("JOIN PRIVATE ROOM", color = Ivory, fontWeight = FontWeight.Bold)
             }
         }
+        if (activeRoomCode.isNotBlank()) {
+            Spacer(Modifier.height(14.dp))
+            Column(Modifier.fillMaxWidth().background(Color(0xFF302326), RoundedCornerShape(16.dp))
+                .border(1.dp, Color(0xFFB77D82), RoundedCornerShape(16.dp)).padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("YOUR INVITATION CODE", color = Color(0xFFFFD9D4), fontSize = 10.sp, letterSpacing = 1.4.sp)
+                Text(activeRoomCode, color = Ivory, fontSize = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
+                TextButton(onClick = { roomCode = activeRoomCode }) { Text("COPY CODE MANUALLY: $activeRoomCode", color = Gold) }
+                Text(roomStatus, color = Ivory, fontSize = 12.sp, textAlign = TextAlign.Center)
+                if (roomIsFull) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("ROOM CONNECTED", color = Color(0xFF9FD6A4), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        if (error.isNotBlank()) {
+            Spacer(Modifier.height(10.dp))
+            Text(error, color = Color(0xFFFF8F8F), fontSize = 12.sp, textAlign = TextAlign.Center)
+        }
         Spacer(Modifier.weight(1f))
-        Text("ONLINE MULTIPLAYER SETUP IN PROGRESS", color = Gold, fontSize = 9.sp, letterSpacing = 1.2.sp)
-        Text("This screen is the interface preview. Room creation and live move syncing are not active yet.", color = Color(0xFFAAA69A), fontSize = 10.sp, textAlign = TextAlign.Center)
-    }
-    if (showCreateInfo || showJoinInfo) {
-        AlertDialog(onDismissRequest = { showCreateInfo = false; showJoinInfo = false },
-            confirmButton = { TextButton(onClick = { showCreateInfo = false; showJoinInfo = false }) { Text("OK", color = Gold) } },
-            title = { Text("ONLINE PLAY NOT CONNECTED", color = Gold) },
-            text = { Text("The app does not yet have a Firebase project configuration. I’m preparing the multiplayer connection next; no fake room or invitation will be generated.", color = Ivory) },
-            containerColor = Panel)
+        Text("PRIVATE ROOM CONNECTION", color = Gold, fontSize = 9.sp, letterSpacing = 1.2.sp)
+        Text("Room creation and joining use Firebase. Live chessboard move synchronization is the next implementation step.", color = Color(0xFFAAA69A), fontSize = 10.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -338,6 +413,7 @@ private fun HoneyGambitApp() {
             if (showMenu) {
                 HomeMenu(
                     onPlay = { showMenu = false },
+                    onLove = { showLoveMatch = true },
                     onComputer = { menuNotice = "Computer opponents are being prepared for a future update." },
                     onPuzzles = { menuNotice = "Chess puzzles are coming in a future update." },
                     onLearn = { menuNotice = "Guided lessons are coming in a future update." },
@@ -345,6 +421,8 @@ private fun HoneyGambitApp() {
                     notice = menuNotice,
                     onDismissNotice = { menuNotice = "" }
                 )
+            } else if (showLoveMatch) {
+                LoveMatchScreen(onBack = { showLoveMatch = false })
             } else Column(
                 modifier = Modifier.fillMaxSize().statusBarsPadding()
                     .navigationBarsPadding().padding(horizontal = 18.dp),
