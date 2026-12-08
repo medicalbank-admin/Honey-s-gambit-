@@ -18,6 +18,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -135,77 +137,115 @@ private fun HomeMenu(
     accountEmail: String,
     onSignOut: () -> Unit
 ) {
+    val halo = rememberInfiniteTransition(label = "home_halo")
+    val haloAlpha by halo.animateFloat(
+        initialValue = .16f, targetValue = .42f,
+        animationSpec = infiniteRepeatable(tween(1900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "haloAlpha"
+    )
     Column(
         Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
-            .background(Brush.verticalGradient(listOf(Color(0xFF171811), Night, Color(0xFF0B0C0A))))
-            .padding(horizontal = 22.dp, vertical = 20.dp),
+            .background(Brush.verticalGradient(listOf(Color(0xFF211A1B), Color(0xFF101116), Color(0xFF080A10))))
+            .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).border(1.dp, Gold.copy(alpha = .8f), RoundedCornerShape(50))
-                .background(Brush.radialGradient(listOf(Color(0xFF51432B), Panel)), RoundedCornerShape(50)),
+            Box(Modifier.size(48.dp).background(
+                Brush.radialGradient(listOf(Color(0xFF6B5230), Color(0xFF211C19))),
+                RoundedCornerShape(16.dp)
+            ).border(1.dp, Gold.copy(alpha = .65f), RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center) {
-                Text("♛", color = Gold, fontSize = 30.sp,
-                    style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Color(0xFFFFE3A1), Offset(0f, 3f), 9f)))
+                Text("♛", color = Color(0xFFFFE6B5), fontSize = 31.sp,
+                    style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Color(0xFFD7A85C), Offset(0f, 2f), 14f)))
             }
             Spacer(Modifier.width(12.dp))
-            Column {
-                Text("HONEY'S GAMBIT", color = Ivory, fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
-                Text("LOVE AT FIRST CHECKMATE", color = Gold, fontSize = 9.sp, letterSpacing = 2.1.sp)
+            Column(Modifier.weight(1f)) {
+                Text("HONEY'S GAMBIT", color = Ivory, fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold, letterSpacing = 1.8.sp)
+                Text("LOVE AT FIRST CHECKMATE", color = Gold, fontSize = 8.sp, letterSpacing = 2.1.sp)
             }
-            Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Text(accountEmail, color = Color(0xFFAAA69A), fontSize = 9.sp, maxLines = 1)
+                Text("PLAYER ACCOUNT", color = Color(0xFF817F83), fontSize = 7.sp, letterSpacing = 1.sp)
+                Text(accountEmail.substringBefore("@").take(18), color = Color(0xFFD8CDD0), fontSize = 10.sp, maxLines = 1)
                 TextButton(onClick = onSignOut, contentPadding = PaddingValues(0.dp)) {
-                    Text("SIGN OUT", color = Gold, fontSize = 9.sp)
+                    Text("SIGN OUT", color = Gold, fontSize = 8.sp)
                 }
             }
         }
-        Spacer(Modifier.height(34.dp))
-        Box(Modifier.fillMaxWidth().height(210.dp)
-            .background(Brush.verticalGradient(listOf(Color(0xFF29271F), Color(0xFF151610))), RoundedCornerShape(22.dp))
-            .border(1.dp, Gold.copy(alpha = .38f), RoundedCornerShape(22.dp)),
-            contentAlignment = Alignment.Center) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                Text("♜", color = Color(0xFF171713), fontSize = 82.sp,
-                    style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Color(0xFF000000), Offset(0f, 8f), 14f)))
-                Spacer(Modifier.width(22.dp))
-                Text("♕", color = Color(0xFFFFE8B5), fontSize = 112.sp,
-                    style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Color(0xFFD0A34E), Offset(0f, 7f), 18f)))
-                Spacer(Modifier.width(22.dp))
-                Text("♚", color = Color(0xFF171713), fontSize = 82.sp,
-                    style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Color(0xFF000000), Offset(0f, 8f), 14f)))
+        Spacer(Modifier.height(24.dp))
+        Box(
+            Modifier.fillMaxWidth().height(245.dp)
+                .background(Brush.verticalGradient(listOf(Color(0xFF3A2A2B), Color(0xFF1B1A20), Color(0xFF13151D))), RoundedCornerShape(26.dp))
+                .border(1.dp, Gold.copy(alpha = .42f), RoundedCornerShape(26.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(Modifier.size(210.dp).background(
+                Brush.radialGradient(listOf(Color(0x66D9AD68).copy(alpha = haloAlpha), Color.Transparent)),
+                RoundedCornerShape(50)
+            ))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("♜", color = Color(0xFFB9A88E), fontSize = 55.sp,
+                        style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Color.Black, Offset(0f, 7f), 12f)))
+                    Spacer(Modifier.width(9.dp))
+                    Text("♕", color = Color(0xFFFFE7B8), fontSize = 91.sp,
+                        style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Color(0xFFE2B66B), Offset(0f, 5f), 22f)))
+                    Spacer(Modifier.width(9.dp))
+                    Text("♚", color = Color(0xFFB9A88E), fontSize = 55.sp,
+                        style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Color.Black, Offset(0f, 7f), 12f)))
+                }
+                Spacer(Modifier.height(10.dp))
+                Text("A GAME OF WIT. A STORY OF TWO.", color = Color(0xFFE9D9C7),
+                    fontSize = 9.sp, letterSpacing = 2.sp, textAlign = TextAlign.Center)
             }
-            Text("EST. IN STRATEGY · UNITED BY PASSION", color = Gold.copy(alpha = .8f),
-                fontSize = 8.sp, letterSpacing = 1.6.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 15.dp))
+            Text("EST. IN STRATEGY  ·  UNITED BY PASSION", color = Gold.copy(alpha = .85f),
+                fontSize = 8.sp, letterSpacing = 1.4.sp,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 17.dp))
         }
-        Spacer(Modifier.height(27.dp))
-        Text("Make your next move.", color = Ivory, fontSize = 29.sp, fontWeight = FontWeight.SemiBold)
-        Text("A timeless game, made personal.", color = Color(0xFFAAA69A), fontSize = 13.sp)
         Spacer(Modifier.height(25.dp))
-        Button(onClick = onPlay, modifier = Modifier.fillMaxWidth().height(58.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
-            Text("PLAY CHESS", fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
+            Text("WELCOME TO THE BOARD", color = Gold, fontSize = 9.sp, letterSpacing = 2.2.sp)
+            Spacer(Modifier.height(5.dp))
+            Text("Make your next move.", color = Ivory, fontSize = 28.sp,
+                fontWeight = FontWeight.SemiBold, letterSpacing = (-.5).sp)
+            Text("A timeless game, made personal.", color = Color(0xFFAAA6A8), fontSize = 13.sp)
+        }
+        Spacer(Modifier.height(18.dp))
+        Button(onClick = onPlay, modifier = Modifier.fillMaxWidth().height(60.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE0C28B), contentColor = Color(0xFF17130F))) {
+            Text("♟     PLAY CHESS     →", fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp, fontSize = 13.sp)
         }
         Spacer(Modifier.height(11.dp))
-        Button(onClick = onLove, modifier = Modifier.fillMaxWidth().height(58.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3A2529), contentColor = Color(0xFFFFD9D4))) {
-            Text("♥  PLAY WITH MY LOVE  ♥", fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+        Button(onClick = onLove, modifier = Modifier.fillMaxWidth().height(60.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF472B36), contentColor = Color(0xFFFFE1E2))) {
+            Text("♥     PLAY WITH MY LOVE     ♥", fontWeight = FontWeight.Bold, letterSpacing = 1.sp, fontSize = 12.sp)
         }
-        Spacer(Modifier.height(11.dp))
+        Spacer(Modifier.height(25.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("EXPLORE", color = Gold, fontSize = 9.sp, letterSpacing = 2.sp)
+            Spacer(Modifier.weight(1f))
+            Text("MORE WAYS TO PLAY", color = Color(0xFF77747A), fontSize = 8.sp, letterSpacing = 1.sp)
+        }
+        Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MenuTile("♟", "PLAY COMPUTER", "Challenge an engine", Modifier.weight(1f), onComputer)
-            MenuTile("✦", "PUZZLES", "Sharpen your vision", Modifier.weight(1f), onPuzzles)
+            MenuTile("♟", "VS COMPUTER", "Practice your game", Modifier.weight(1f), onComputer)
+            MenuTile("✦", "PUZZLES", "Train your tactics", Modifier.weight(1f), onPuzzles)
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MenuTile("♘", "LEARN", "Openings & lessons", Modifier.weight(1f), onLearn)
-            MenuTile("⚙", "SETTINGS", "Board & preferences", Modifier.weight(1f), onSettings)
+            MenuTile("⚙", "SETTINGS", "Personalise play", Modifier.weight(1f), onSettings)
         }
-        Spacer(Modifier.weight(1f))
-        Text("HONEY'S GAMBIT  ·  VERSION 1.8.0", color = Color(0xFF77756B), fontSize = 9.sp, letterSpacing = 1.2.sp)
+        Spacer(Modifier.height(25.dp))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(
+            Brush.horizontalGradient(listOf(Color.Transparent, Gold.copy(alpha = .45f), Color.Transparent))
+        ))
+        Spacer(Modifier.height(13.dp))
+        Text("HONEY'S GAMBIT  ·  LOVE AT FIRST CHECKMATE", color = Color(0xFF77747A),
+            fontSize = 8.sp, letterSpacing = 1.3.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
     }
     if (notice.isNotBlank()) {
         AlertDialog(onDismissRequest = onDismissNotice,
