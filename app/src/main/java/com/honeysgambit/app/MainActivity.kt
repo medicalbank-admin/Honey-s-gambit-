@@ -145,7 +145,7 @@ private fun HomeMenu(
             MenuTile("⚙", "SETTINGS", "Board & preferences", Modifier.weight(1f), onSettings)
         }
         Spacer(Modifier.weight(1f))
-        Text("HONEY'S GAMBIT  ·  VERSION 1.6.1", color = Color(0xFF77756B), fontSize = 9.sp, letterSpacing = 1.2.sp)
+        Text("HONEY'S GAMBIT  ·  VERSION 1.6.2", color = Color(0xFF77756B), fontSize = 9.sp, letterSpacing = 1.2.sp)
     }
     if (notice.isNotBlank()) {
         AlertDialog(onDismissRequest = onDismissNotice,
