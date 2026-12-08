@@ -190,7 +190,7 @@ private fun HoneyGambitApp() {
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    if (index in destinations) {
+                                    if (squareAt(index) in destinations) {
                                         Box(
                                             Modifier.size(10.dp).background(Color(0xFF554A32), RoundedCornerShape(50))
                                         )
