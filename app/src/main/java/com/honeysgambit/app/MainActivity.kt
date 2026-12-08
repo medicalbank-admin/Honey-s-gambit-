@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
@@ -22,6 +21,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.github.bhlangonijr.chesslib.Board
+import com.github.bhlangonijr.chesslib.Piece
+import com.github.bhlangonijr.chesslib.Square
 
 private val Night = Color(0xFF11120F)
 private val Panel = Color(0xFF1B1C17)
@@ -30,16 +32,26 @@ private val Ivory = Color(0xFFE9E0CE)
 private val LightSquare = Color(0xFFE7DDC8)
 private val DarkSquare = Color(0xFF9A886B)
 
-private data class Chessman(val glyph: String, val white: Boolean)
-private fun startingBoard(): List<Chessman?> {
-    val back = listOf("♜","♞","♝","♛","♚","♝","♞","♜")
-    return buildList {
-        back.forEach { add(Chessman(it, false)) }
-        repeat(8) { add(Chessman("♟", false)) }
-        repeat(32) { add(null) }
-        repeat(8) { add(Chessman("♙", true)) }
-        listOf("♖","♘","♗","♕","♔","♗","♘","♖").forEach { add(Chessman(it, true)) }
-    }
+private fun squareAt(index: Int): Square {
+    val row = index / 8
+    val col = index % 8
+    return Square.valueOf("${('A'.code + col).toChar()}${8 - row}")
+}
+
+private fun pieceGlyph(piece: Piece): String = when (piece.name) {
+    "WHITE_KING" -> "♔"
+    "WHITE_QUEEN" -> "♕"
+    "WHITE_ROOK" -> "♖"
+    "WHITE_BISHOP" -> "♗"
+    "WHITE_KNIGHT" -> "♘"
+    "WHITE_PAWN" -> "♙"
+    "BLACK_KING" -> "♚"
+    "BLACK_QUEEN" -> "♛"
+    "BLACK_ROOK" -> "♜"
+    "BLACK_BISHOP" -> "♝"
+    "BLACK_KNIGHT" -> "♞"
+    "BLACK_PAWN" -> "♟"
+    else -> ""
 }
 
 class MainActivity : ComponentActivity() {
@@ -53,12 +65,40 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun HoneyGambitApp() {
-    var board by remember { mutableStateOf(startingBoard()) }
+    val chess = remember { Board() }
+    var positionVersion by remember { mutableIntStateOf(0) }
     var selected by remember { mutableIntStateOf(-1) }
-    var whiteTurn by remember { mutableStateOf(true) }
     var flipped by remember { mutableStateOf(false) }
     var moves by remember { mutableIntStateOf(0) }
+    var lastMove by remember { mutableStateOf("Your story begins with the first move.") }
     var message by remember { mutableStateOf("White to move") }
+
+    val legalMoves = remember(positionVersion) { chess.legalMoves() }
+    val destinations = remember(positionVersion, selected) {
+        if (selected < 0) emptySet()
+        else legalMoves.filter { it.from == squareAt(selected) }.map { it.to }.toSet()
+    }
+    val whiteTurn = chess.sideToMove.name == "WHITE"
+    val gameOver = chess.isMated || chess.isStaleMate || chess.isDraw
+
+    fun resetGame() {
+        chess.loadFromFen(Board.DEFAULT_STARTING_POSITION)
+        selected = -1
+        moves = 0
+        lastMove = "Your story begins with the first move."
+        message = "White to move"
+        positionVersion++
+    }
+
+    fun updateStatus() {
+        message = when {
+            chess.isMated -> if (chess.sideToMove.name == "WHITE") "Black wins · checkmate" else "White wins · checkmate"
+            chess.isStaleMate -> "Draw · stalemate"
+            chess.isDraw -> "Draw"
+            chess.isKingAttacked -> if (chess.sideToMove.name == "WHITE") "White is in check" else "Black is in check"
+            else -> if (chess.sideToMove.name == "WHITE") "White to move" else "Black to move"
+        }
+    }
 
     MaterialTheme(colorScheme = darkColorScheme(
         background = Night, surface = Panel, primary = Gold,
@@ -83,9 +123,9 @@ private fun HoneyGambitApp() {
                         Text("HONEY'S GAMBIT", color = Ivory, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                         Text("LOVE AT FIRST CHECKMATE", color = Gold, fontSize = 8.sp, letterSpacing = 2.sp)
                     }
-                    IconButton(onClick = {
-                        board = startingBoard(); selected = -1; whiteTurn = true; moves = 0; message = "White to move"
-                    }) { Icon(Icons.Default.Refresh, "New game", tint = Gold) }
+                    IconButton(onClick = { resetGame() }) {
+                        Icon(Icons.Default.Refresh, "New game", tint = Gold)
+                    }
                 }
 
                 Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
@@ -95,13 +135,13 @@ private fun HoneyGambitApp() {
                 }
                 Spacer(Modifier.height(18.dp))
                 Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(9.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (whiteTurn) "♚" else "♔", color = Gold, fontSize = 25.sp)
+                    Text(if (whiteTurn) "♔" else "♚", color = Gold, fontSize = 25.sp)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(if (whiteTurn) "Black player" else "White player", color = Ivory, fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                        Text("Your chess room", color = Color.Gray, fontSize = 10.sp)
+                        Text(if (whiteTurn) "White to play" else "Black to play", color = Ivory, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                        Text("Local two-player game", color = Color.Gray, fontSize = 10.sp)
                     }
-                    Text(message.uppercase(), color = Gold, fontSize = 9.sp, letterSpacing = 1.sp)
+                    Text(message.uppercase(), color = Gold, fontSize = 9.sp, letterSpacing = 1.sp, textAlign = TextAlign.End)
                 }
                 Spacer(Modifier.height(12.dp))
 
@@ -113,8 +153,9 @@ private fun HoneyGambitApp() {
                     repeat(8) { row ->
                         Row(Modifier.fillMaxWidth()) {
                             repeat(8) { col ->
-                                val index = if (!flipped) row * 8 + col else (7-row) * 8 + (7-col)
-                                val piece = board[index]
+                                val displayIndex = row * 8 + col
+                                val index = if (!flipped) displayIndex else (7 - row) * 8 + (7 - col)
+                                val piece = chess.getPiece(squareAt(index))
                                 val isLight = (row + col) % 2 == 0
                                 val squareColor = when {
                                     selected == index -> Color(0xFFD3B15E)
@@ -124,30 +165,43 @@ private fun HoneyGambitApp() {
                                 Box(
                                     Modifier.weight(1f).aspectRatio(1f).padding(0.5.dp)
                                         .background(squareColor)
-                                        .clickable {
+                                        .clickable(enabled = !gameOver) {
+                                            val target = squareAt(index)
                                             if (selected == -1) {
-                                                if (piece != null && piece.white == whiteTurn) selected = index
+                                                if (piece != Piece.NONE && piece.name.startsWith(if (whiteTurn) "WHITE" else "BLACK")) selected = index
                                             } else if (selected == index) {
                                                 selected = -1
                                             } else {
-                                                val moving = board[selected]
-                                                if (piece != null && piece.white == whiteTurn) {
-                                                    selected = index
-                                                } else if (moving != null) {
-                                                    val next = board.toMutableList()
-                                                    next[index] = moving
-                                                    next[selected] = null
-                                                    board = next
-                                                    selected = -1
-                                                    whiteTurn = !whiteTurn
+                                                val from = squareAt(selected)
+                                                val chosenMove = legalMoves.firstOrNull { it.from == from && it.to == target }
+                                                if (chosenMove != null) {
+                                                    chess.doMove(chosenMove)
                                                     moves++
-                                                    message = if (whiteTurn) "White to move" else "Black to move"
+                                                    lastMove = chosenMove.toString()
+                                                    selected = -1
+                                                    positionVersion++
+                                                    updateStatus()
+                                                } else if (piece != Piece.NONE && piece.name.startsWith(if (whiteTurn) "WHITE" else "BLACK")) {
+                                                    selected = index
+                                                } else {
+                                                    selected = -1
                                                 }
                                             }
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    if (piece != null) Text(piece.glyph, color = if (piece.white) Color.White else Color(0xFF24231F), fontSize = 29.sp)
+                                    if (index in destinations) {
+                                        Box(
+                                            Modifier.size(10.dp).background(Color(0xFF554A32), RoundedCornerShape(50))
+                                        )
+                                    }
+                                    if (piece != Piece.NONE) {
+                                        Text(
+                                            pieceGlyph(piece),
+                                            color = if (piece.name.startsWith("WHITE")) Color.White else Color(0xFF24231F),
+                                            fontSize = 29.sp
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -162,7 +216,7 @@ private fun HoneyGambitApp() {
                     OutlinedButton(onClick = { selected = -1; flipped = !flipped }, modifier = Modifier.weight(1f), border = BorderStroke(1.dp, Gold)) {
                         Icon(Icons.Default.SwapVert, null, tint = Gold); Spacer(Modifier.width(5.dp)); Text("Flip board", color = Ivory, fontSize = 11.sp)
                     }
-                    Button(onClick = { board = startingBoard(); selected = -1; whiteTurn = true; moves = 0; message = "White to move" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
+                    Button(onClick = { resetGame() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
                         Icon(Icons.Default.Refresh, null); Spacer(Modifier.width(5.dp)); Text("New game", fontSize = 11.sp)
                     }
                 }
@@ -173,7 +227,7 @@ private fun HoneyGambitApp() {
                 }
                 Spacer(Modifier.height(8.dp))
                 Box(Modifier.fillMaxWidth().weight(1f).background(Panel, RoundedCornerShape(9.dp)).padding(14.dp), contentAlignment = Alignment.Center) {
-                    Text(if (moves == 0) "Your story begins with the first move." else "Moves played: $moves", color = Color(0xFFAAA69A), fontSize = 12.sp, textAlign = TextAlign.Center)
+                    Text(if (moves == 0) lastMove else "Last move: $lastMove", color = Color(0xFFAAA69A), fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
                 Text("© 2026 HONEY'S GAMBIT  ·  MADE FOR THE LOVE OF THE GAME", color = Color(0xFF77756B), fontSize = 8.sp, letterSpacing = 1.sp, modifier = Modifier.padding(vertical = 14.dp))
             }
