@@ -81,7 +81,7 @@ private fun HomeMenu(
 ) {
     Column(
         Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
-            .background(Brush.verticalGradient(listOf(Color(0xFF171811), Night, Color(0xFF0B0C0A)))
+            .background(Brush.verticalGradient(listOf(Color(0xFF171811), Night, Color(0xFF0B0C0A))))
             .padding(horizontal = 22.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
