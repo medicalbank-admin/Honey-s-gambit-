@@ -183,7 +183,7 @@ private fun HomeMenu(
             MenuTile("⚙", "SETTINGS", "Board & preferences", Modifier.weight(1f), onSettings)
         }
         Spacer(Modifier.weight(1f))
-        Text("HONEY'S GAMBIT  ·  VERSION 1.6.2", color = Color(0xFF77756B), fontSize = 9.sp, letterSpacing = 1.2.sp)
+        Text("HONEY'S GAMBIT  ·  VERSION 1.7.0", color = Color(0xFF77756B), fontSize = 9.sp, letterSpacing = 1.2.sp)
     }
     if (notice.isNotBlank()) {
         AlertDialog(onDismissRequest = onDismissNotice,
@@ -525,6 +525,7 @@ private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Mo
 
 @Composable
 private fun HoneyGambitApp() {
+    var authenticated by remember { mutableStateOf(LoveMatchRepository.currentUid != null) }
     val chess = remember { Board() }
     var showMenu by remember { mutableStateOf(true) }
     var showLoveMatch by remember { mutableStateOf(false) }
@@ -625,7 +626,9 @@ private fun HoneyGambitApp() {
         onBackground = Ivory, onSurface = Ivory
     )) {
         Surface(Modifier.fillMaxSize(), color = Night) {
-            if (showMenu) {
+            if (!authenticated) {
+                EmailAuthScreen(onAuthenticated = { authenticated = true })
+            } else if (showMenu) {
                 HomeMenu(
                     onPlay = { showMenu = false },
                     onLove = { showMenu = false; showLoveMatch = true },
