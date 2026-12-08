@@ -82,7 +82,7 @@ private fun HoneyGambitApp() {
     val gameOver = chess.isMated || chess.isStaleMate || chess.isDraw
 
     fun resetGame() {
-        chess.loadFromFen(Board.DEFAULT_STARTING_POSITION)
+        chess.loadFromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
         selected = -1
         moves = 0
         lastMove = "Your story begins with the first move."
