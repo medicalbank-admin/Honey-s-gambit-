@@ -29,8 +29,8 @@ object LoveMatchRepository {
             override fun onCancelled(error: DatabaseError) { }
         })
     }
-    val currentUid: String? get() = auth.currentUser?.uid
-    val currentEmail: String? get() = auth.currentUser?.email
+    val currentUid: String? get() = auth.currentUser?.takeUnless { it.isAnonymous }?.uid
+    val currentEmail: String? get() = auth.currentUser?.takeUnless { it.isAnonymous }?.email
 
     fun signIn(email: String, password: String, onResult: (Result<Unit>) -> Unit) {
         auth.signInWithEmailAndPassword(email.trim(), password)
@@ -72,7 +72,7 @@ object LoveMatchRepository {
 
     fun ensureSignedIn(onResult: (Result<String>) -> Unit) {
         val current = auth.currentUser
-        if (current != null) onResult(Result.success(current.uid))
+        if (current != null && !current.isAnonymous) onResult(Result.success(current.uid))
         else onResult(Result.failure(IllegalStateException("Please sign in with your email account first.")))
     }
 
