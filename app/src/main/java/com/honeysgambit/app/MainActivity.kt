@@ -380,7 +380,7 @@ private fun LoveMatchScreen(initialInviteCode: String = "", onBack: () -> Unit, 
         }
         Spacer(Modifier.weight(1f))
         Text("PRIVATE ROOM CONNECTION", color = Gold, fontSize = 9.sp, letterSpacing = 1.2.sp)
-        Text("Room creation and joining use Firebase. Live chessboard move synchronization is the next implementation step.", color = Color(0xFFAAA69A), fontSize = 10.sp, textAlign = TextAlign.Center)
+        Text("Private invitations, live board updates and shared clocks use your Firebase account.", color = Color(0xFFAAA69A), fontSize = 10.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -398,6 +398,7 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
     val isHost = room?.hostUid == uid
     val hostColor = room?.hostColor ?: "WHITE"
     val myColor = if (isHost) hostColor else if (hostColor == "WHITE") "BLACK" else "WHITE"
+    LaunchedEffect(myColor) { flipped = myColor == "BLACK" }
     val context = LocalContext.current
     var serverNow by remember { mutableLongStateOf(LoveMatchRepository.currentServerTimeMillis()) }
     LaunchedEffect(room?.turnStartedAt, room?.turn, room?.whiteMillis, room?.blackMillis) {
