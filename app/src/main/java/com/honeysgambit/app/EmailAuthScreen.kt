@@ -1,6 +1,7 @@
 package com.honeysgambit.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -22,6 +23,10 @@ internal fun EmailAuthScreen(onAuthenticated: () -> Unit) {
     var registering by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var playerName by remember { mutableStateOf("") }
+    var gender by remember { mutableStateOf("") }
+    var country by remember { mutableStateOf("") }
+    var genderExpanded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var info by remember { mutableStateOf("") }
@@ -51,6 +56,29 @@ internal fun EmailAuthScreen(onAuthenticated: () -> Unit) {
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = gold, unfocusedBorderColor = Color.Gray, focusedLabelColor = gold, cursorColor = gold))
+        if (registering) {
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(value = playerName, onValueChange = { playerName = it }, modifier = Modifier.fillMaxWidth(),
+                label = { Text("Your display name") }, singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = gold, unfocusedBorderColor = Color.Gray, focusedLabelColor = gold, cursorColor = gold))
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.fillMaxWidth()) {
+                OutlinedTextField(value = gender, onValueChange = {}, readOnly = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Gender") }, placeholder = { Text("Select gender") },
+                    trailingIcon = { Text("▾", color = gold) },
+                    colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = gold, unfocusedBorderColor = Color.Gray, focusedLabelColor = gold))
+                Box(Modifier.matchParentSize().clickable { genderExpanded = true })
+                DropdownMenu(expanded = genderExpanded, onDismissRequest = { genderExpanded = false }) {
+                    listOf("Male", "Female", "Prefer not to say").forEach { option ->
+                        DropdownMenuItem(text = { Text(option) }, onClick = { gender = option; genderExpanded = false })
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(value = country, onValueChange = { country = it }, modifier = Modifier.fillMaxWidth(),
+                label = { Text("Country") }, singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = gold, unfocusedBorderColor = Color.Gray, focusedLabelColor = gold, cursorColor = gold))
+        }
         Spacer(Modifier.height(16.dp))
         Button(onClick = {
             error = ""; info = ""; busy = true
@@ -64,9 +92,9 @@ internal fun EmailAuthScreen(onAuthenticated: () -> Unit) {
                     onFailure = { error = it.localizedMessage ?: "Authentication failed. Please try again." }
                 )
             }
-            if (registering) LoveMatchRepository.register(email, password, callback)
+            if (registering) LoveMatchRepository.register(email, password, LoveMatchRepository.PlayerProfile(playerName, gender, country), callback)
             else LoveMatchRepository.signIn(email, password, callback)
-        }, enabled = !busy && email.contains("@") && password.length >= 6,
+        }, enabled = !busy && email.contains("@") && password.length >= 6 && (!registering || (playerName.trim().length >= 2 && gender.isNotBlank() && country.trim().length >= 2)),
             modifier = Modifier.fillMaxWidth().height(52.dp),
             colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = Color(0xFF11120F))) {
             Text(if (busy) "PLEASE WAIT…" else if (registering) "CREATE ACCOUNT" else "SIGN IN", fontWeight = FontWeight.Bold)
