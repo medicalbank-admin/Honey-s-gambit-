@@ -65,31 +65,21 @@ object LoveMatchRepository {
             repeat(6) { append(CODE_ALPHABET[SecureRandom().nextInt(CODE_ALPHABET.length)]) }
         }
         val roomRef = database.child("rooms").child(code)
-        roomRef.runTransaction(object : Transaction.Handler {
-            override fun doTransaction(currentData: MutableData): Transaction.Result {
-                if (currentData.value != null) return Transaction.abort()
-                currentData.value = mapOf(
-                    "hostUid" to uid,
-                    "guestUid" to "",
-                    "position" to mapOf(
-                        "fen" to "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-                        "turn" to "WHITE",
-                        "moveNumber" to 0,
-                        "lastMove" to ""
-                    ),
-                    "status" to "WAITING",
-                    "createdAt" to System.currentTimeMillis()
-                )
-                return Transaction.success(currentData)
-            }
-            override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
-                when {
-                    error != null -> onResult(Result.failure(error.toException()))
-                    committed -> onResult(Result.success(code))
-                    else -> createUniqueRoom(uid, attempt + 1, onResult)
-                }
-            }
-        }, false)
+        val roomData = mapOf(
+            "hostUid" to uid,
+            "guestUid" to "",
+            "position" to mapOf(
+                "fen" to "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                "turn" to "WHITE",
+                "moveNumber" to 0,
+                "lastMove" to ""
+            ),
+            "status" to "WAITING",
+            "createdAt" to System.currentTimeMillis()
+        )
+        roomRef.setValue(roomData)
+            .addOnSuccessListener { onResult(Result.success(code)) }
+            .addOnFailureListener { onResult(Result.failure(it)) }
     }
 
     fun joinRoom(rawCode: String, onResult: (Result<String>) -> Unit) {
