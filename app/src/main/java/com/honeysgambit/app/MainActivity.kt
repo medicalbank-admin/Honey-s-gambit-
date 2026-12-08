@@ -2,6 +2,8 @@ package com.honeysgambit.app
 
 import android.os.Bundle
 import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -359,7 +361,10 @@ private fun LoveMatchScreen(initialInviteCode: String = "", onBack: () -> Unit, 
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("YOUR INVITATION CODE", color = Color(0xFFFFD9D4), fontSize = 10.sp, letterSpacing = 1.4.sp)
                 Text(activeRoomCode, color = Ivory, fontSize = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
-                TextButton(onClick = { roomCode = activeRoomCode }) { Text("COPY CODE MANUALLY: $activeRoomCode", color = Gold) }
+                TextButton(onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Honey’s Gambit invitation code", activeRoomCode))
+                }) { Text("COPY INVITATION CODE", color = Gold) }
                 OutlinedButton(onClick = {
                     val share = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
