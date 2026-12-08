@@ -106,6 +106,7 @@ class MainActivity : ComponentActivity() {
         val inviteCode = if (intent?.data?.scheme == "honeysgambit" && intent?.data?.host == "invite") {
             intent?.data?.lastPathSegment.orEmpty().uppercase()
         } else ""
+        LoveMatchRepository.startClockSync()
         setContent { HoneyGambitApp(inviteCode) }
     }
 
@@ -398,6 +399,21 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
     val hostColor = room?.hostColor ?: "WHITE"
     val myColor = if (isHost) hostColor else if (hostColor == "WHITE") "BLACK" else "WHITE"
     val context = LocalContext.current
+    var serverNow by remember { mutableLongStateOf(LoveMatchRepository.currentServerTimeMillis()) }
+    LaunchedEffect(room?.turnStartedAt, room?.turn, room?.whiteMillis, room?.blackMillis) {
+        while (room?.isFull == true && room?.status == "ACTIVE") {
+            serverNow = LoveMatchRepository.currentServerTimeMillis()
+            kotlinx.coroutines.delay(250)
+        }
+    }
+    val elapsedMillis = if ((room?.turnStartedAt ?: 0L) > 0L && room?.status == "ACTIVE") {
+        (serverNow - (room?.turnStartedAt ?: 0L)).coerceAtLeast(0L)
+    } else 0L
+    val whiteRemainingMs = ((room?.whiteMillis ?: 300_000L) - if (room?.turn == "WHITE") elapsedMillis else 0L).coerceAtLeast(0L)
+    val blackRemainingMs = ((room?.blackMillis ?: 300_000L) - if (room?.turn == "BLACK") elapsedMillis else 0L).coerceAtLeast(0L)
+    val whiteClock = clockLabel((whiteRemainingMs / 1000L).toInt())
+    val blackClock = clockLabel((blackRemainingMs / 1000L).toInt())
+    val timeExpired = room?.isFull == true && (whiteRemainingMs == 0L || blackRemainingMs == 0L)
     val whiteTurn = board.sideToMove.name == "WHITE"
     val legalMoves = remember(positionVersion) { board.legalMoves() }
     val destinations = remember(positionVersion, selected) {
@@ -445,6 +461,13 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
             color = Color(0xFFCEB9B5), fontSize = 11.sp)
         Text("${room?.timeMinutes ?: 5} minutes per player · Host selected ${hostColor.lowercase().replaceFirstChar { it.uppercase() }}",
             color = Gold, fontSize = 10.sp)
+        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly) {
+            Text("WHITE  $whiteClock", color = if (room?.turn == "WHITE") Gold else Ivory, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("BLACK  $blackClock", color = if (room?.turn == "BLACK") Gold else Ivory, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+        if (timeExpired) Text(if (whiteRemainingMs == 0L) "BLACK WINS ON TIME" else "WHITE WINS ON TIME",
+            color = Color(0xFFFFC47A), fontWeight = FontWeight.Bold, fontSize = 12.sp)
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (whiteTurn) "♔" else "♚", color = Gold, fontSize = 24.sp)
@@ -472,7 +495,7 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                         val light = (row + col) % 2 == 0
                         val squareColor = when { selected == index -> Color(0xFFD3B15E); light -> LightSquare; else -> DarkSquare }
                         Box(Modifier.weight(1f).aspectRatio(1f).padding(0.5.dp).background(squareColor)
-                            .clickable(enabled = !syncing && room?.isFull == true && !board.isMated && !board.isDraw && !board.isStaleMate) {
+                            .clickable(enabled = !syncing && room?.isFull == true && !timeExpired && !board.isMated && !board.isDraw && !board.isStaleMate) {
                                 if (whiteTurn != (myColor == "WHITE")) return@clickable
                                 if (selected < 0) {
                                     if (piece != Piece.NONE && piece.name.startsWith(myColor)) selected = index
@@ -488,7 +511,11 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                                             positionVersion++
                                             val next = if (board.sideToMove.name == "WHITE") "WHITE" else "BLACK"
                                             val moveLabel = "${move.from.toString().lowercase()}-${move.to.toString().lowercase()}"
-                                            LoveMatchRepository.publishPosition(roomCode, board.fen, next, moveLabel) { result ->
+                                            val now = LoveMatchRepository.currentServerTimeMillis()
+                                            val elapsed = if (room.turnStartedAt > 0L) (now - room.turnStartedAt).coerceAtLeast(0L) else 0L
+                                            val whiteLeft = (room.whiteMillis - if (room.turn == "WHITE") elapsed else 0L).coerceAtLeast(0L)
+                                            val blackLeft = (room.blackMillis - if (room.turn == "BLACK") elapsed else 0L).coerceAtLeast(0L)
+                                            LoveMatchRepository.publishPosition(roomCode, board.fen, next, moveLabel, whiteLeft, blackLeft) { result ->
                                                 syncing = false
                                                 result.onFailure {
                                                     board.loadFromFen(before)
