@@ -104,6 +104,26 @@ private fun pieceGlyph(piece: Piece): String = when (piece.name) {
     else -> ""
 }
 
+private fun evaluateForBlack(board: Board): Int {
+    var score = 0
+    Square.values().forEach { square ->
+        val piece = board.getPiece(square)
+        if (piece == Piece.NONE) return@forEach
+        val value = when {
+            piece.name.endsWith("PAWN") -> 100
+            piece.name.endsWith("KNIGHT") -> 320
+            piece.name.endsWith("BISHOP") -> 335
+            piece.name.endsWith("ROOK") -> 500
+            piece.name.endsWith("QUEEN") -> 900
+            piece.name.endsWith("KING") -> 20000
+            else -> 0
+        }
+        score += if (piece.name.startsWith("BLACK")) value else -value
+    }
+    if (board.isKingAttacked) score += if (board.sideToMove.name == "WHITE") 35 else -35
+    return score
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -749,6 +769,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     var showLoveMatch by remember { mutableStateOf(initialInviteCode.isNotBlank()) }
     var onlineRoomCode by remember { mutableStateOf("") }
     var showLoveDualIntro by remember { mutableStateOf(false) }
+    var computerMode by remember { mutableStateOf(false) }
     var menuNotice by remember { mutableStateOf("") }
     var positionVersion by remember { mutableIntStateOf(0) }
     var selected by remember { mutableIntStateOf(-1) }
@@ -804,6 +825,44 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         }
     }
 
+    LaunchedEffect(positionVersion, computerMode, gameOver) {
+        if (computerMode && !whiteTurn && !gameOver) {
+            kotlinx.coroutines.delay(650)
+            val beforeFen = chess.fen
+            val candidates = chess.legalMoves()
+            if (candidates.isNotEmpty()) {
+                val ranked = candidates.mapNotNull { move ->
+                    runCatching {
+                        val candidate = Board()
+                        candidate.loadFromFen(beforeFen)
+                        candidate.doMove(move)
+                        move to evaluateForBlack(candidate)
+                    }.getOrNull()
+                }
+                if (ranked.isNotEmpty()) {
+                    val bestScore = ranked.maxOf { it.second }
+                    val bestMoves = ranked.filter { it.second >= bestScore - 18 }
+                    val chosen = bestMoves.random().first
+                    positionHistory.add(chess.fen)
+                    clockHistory.add(whiteSeconds to blackSeconds)
+                    val label = "${chosen.from.toString().lowercase()}–${chosen.to.toString().lowercase()}"
+                    moveHistory.add("Computer: $label")
+                    chess.doMove(chosen)
+                    moves++
+                    lastMove = label
+                    selected = -1
+                    positionVersion++
+                    updateStatus()
+                    playChessFeedback(context, when {
+                        chess.isMated -> "checkmate"
+                        chess.isKingAttacked -> "check"
+                        else -> "move"
+                    })
+                }
+            }
+        }
+    }
+
     LaunchedEffect(moves, whiteTurn, gameOver) {
         if (moves > 0 && !gameOver) {
             while (true) {
@@ -854,9 +913,9 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                 EmailAuthScreen(onAuthenticated = { authenticated = true })
             } else if (showMenu) {
                 HomeMenu(
-                    onPlay = { showMenu = false },
+                    onPlay = { computerMode = false; resetGame(); showMenu = false },
                     onLove = { showMenu = false; showLoveMatch = true },
-                    onComputer = { menuNotice = "Computer opponents are being prepared for a future update." },
+                    onComputer = { computerMode = true; resetGame(); showMenu = false },
                     onPuzzles = { menuNotice = "Chess puzzles are coming in a future update." },
                     onLearn = { menuNotice = "Guided lessons are coming in a future update." },
                     onSettings = { menuNotice = "Board and sound settings are coming soon." },
@@ -869,6 +928,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                         showMenu = true
                         showLoveMatch = false
                         onlineRoomCode = ""
+                        computerMode = false
                     }
                 )
             } else if (showLoveMatch) {
@@ -916,7 +976,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(if (whiteTurn) "White to play" else "Black to play", color = Ivory, fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                        Text("Local two-player", color = Color.Gray, fontSize = 10.sp)
+                        Text(if (computerMode) "You vs computer · You play White" else "Local two-player", color = Color.Gray, fontSize = 10.sp)
                         Text("WHITE ${clockLabel(whiteSeconds)}   BLACK ${clockLabel(blackSeconds)}", color = Gold, fontSize = 10.sp, letterSpacing = 0.5.sp)
                         Box {
                             TextButton(onClick = { clockMenuExpanded = true }, enabled = moves == 0, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
@@ -963,7 +1023,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                                 Box(
                                     Modifier.weight(1f).aspectRatio(1f).padding(0.5.dp)
                                         .background(squareColor)
-                                        .clickable(enabled = !gameOver) {
+                                        .clickable(enabled = !gameOver && (!computerMode || whiteTurn)) {
                                             val target = squareAt(index)
                                             if (selected == -1) {
                                                 if (piece != Piece.NONE && piece.name.startsWith(if (whiteTurn) "WHITE" else "BLACK")) selected = index
