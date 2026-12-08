@@ -7,7 +7,7 @@ Honey's Gambit is a native **Android application** built with Kotlin and Jetpack
 ## Current Android build
 
 - Application ID: `com.honeysgambit.app`
-- Version: `1.4.0`
+- Version: `1.4.1`
 - Minimum Android: API 24 (Android 7.0)
 - UI: Jetpack Compose + Material 3
 - Chess rules: Chesslib legal move engine
@@ -19,7 +19,7 @@ Honey's Gambit is a native **Android application** built with Kotlin and Jetpack
 - Legal move validation and available-move indicators.
 - Check, checkmate, stalemate and draw status.
 - Castling, en passant and promotion supported by the chess rules engine.
-- Board flip, new game, move history and undo.
+- Board flip, new game, move history and undo with chess-clock restoration.
 - Local chess clocks with 3, 5, 10 and 15-minute presets; the active clock starts after the first move and time expiration ends the game.
 - Premium midnight, ivory and champagne-gold visual direction.
 
@@ -34,8 +34,8 @@ The debug APK is for testing. A signed release build and Play Store publication 
 
 ## Roadmap
 
-1. Improve gameplay presentation, board coordinates and move notation.
-2. Improved time controls, increment modes and clock restoration on undo.
+1. Full algebraic move notation, promotion selection and improved board presentation.
+2. Additional time controls and increment modes.
 3. Stockfish-powered AI opponents and difficulty settings.
 4. Game replay, analysis and puzzles.
 5. Online accounts, friend challenges, matchmaking, ratings, tournaments and leaderboards.
