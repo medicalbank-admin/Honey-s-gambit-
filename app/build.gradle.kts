@@ -13,8 +13,8 @@ android {
         applicationId = "com.honeysgambit.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.8.0"
+        versionCode = 13
+        versionName = "1.9.0"
     }
 
     val releaseStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
