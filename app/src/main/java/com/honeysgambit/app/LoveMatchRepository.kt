@@ -81,13 +81,22 @@ object LoveMatchRepository {
             .addOnFailureListener { onResult(Result.failure(it)) }
     }
 
-    fun register(email: String, password: String, onResult: (Result<Unit>) -> Unit) {
+    fun register(email: String, password: String, profile: PlayerProfile, onResult: (Result<Unit>) -> Unit) {
         auth.createUserWithEmailAndPassword(email.trim(), password)
             .addOnSuccessListener { result ->
+                val uid = result.user?.uid
+            if (uid.isNullOrBlank()) {
+                onResult(Result.failure(IllegalStateException("Account created but player profile could not be identified.")))
+                return@addOnSuccessListener
+            }
+            database.child("users").child(uid).child("profile").setValue(
+                mapOf("name" to profile.name.trim(), "gender" to profile.gender, "country" to profile.country.trim())
+            ).addOnSuccessListener {
                 result.user?.sendEmailVerification()
                     ?.addOnSuccessListener { onResult(Result.success(Unit)) }
                     ?.addOnFailureListener { onResult(Result.failure(it)) }
                     ?: onResult(Result.failure(IllegalStateException("Account was created, but verification email could not be sent.")))
+            }.addOnFailureListener { onResult(Result.failure(it)) }
             }
             .addOnFailureListener { onResult(Result.failure(it)) }
     }
