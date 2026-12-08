@@ -103,7 +103,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(17, 18, 15)
         window.navigationBarColor = android.graphics.Color.rgb(17, 18, 15)
-        setContent { HoneyGambitApp() }
+        val inviteCode = if (intent?.data?.scheme == "honeysgambit" && intent?.data?.host == "invite") {
+            intent?.data?.lastPathSegment.orEmpty().uppercase()
+        } else ""
+        setContent { HoneyGambitApp(inviteCode) }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        recreate()
     }
 }
 
