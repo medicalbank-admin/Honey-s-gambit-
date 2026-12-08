@@ -237,6 +237,7 @@ private fun HomeMenu(
     onDismissNotice: () -> Unit,
     accountEmail: String,
     profile: LoveMatchRepository.PlayerProfile,
+    onProfileUpdate: (LoveMatchRepository.PlayerProfile) -> Unit,
     onSignOut: () -> Unit
 ) {
     val halo = rememberInfiniteTransition(label = "home_halo")
@@ -245,6 +246,13 @@ private fun HomeMenu(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var infoPage by remember { mutableStateOf("") }
+    var editingProfile by remember { mutableStateOf(false) }
+    var editName by remember(profile.name) { mutableStateOf(profile.name) }
+    var editGender by remember(profile.gender) { mutableStateOf(profile.gender) }
+    var editCountry by remember(profile.country) { mutableStateOf(profile.country) }
+    var editGenderMenu by remember { mutableStateOf(false) }
+    var editBusy by remember { mutableStateOf(false) }
+    var editError by remember { mutableStateOf("") }
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -397,7 +405,12 @@ private fun HomeMenu(
         title = { Text("COMING SOON", color = Gold) }, text = { Text(notice, color = Ivory) }, containerColor = Panel)
     if (infoPage == "profile") AlertDialog(
         onDismissRequest = { infoPage = "" },
-        confirmButton = { TextButton(onClick = { infoPage = "" }) { Text("CLOSE", color = Gold) } },
+        confirmButton = {
+            Row {
+                TextButton(onClick = { editingProfile = true; editName = profile.name; editGender = profile.gender; editCountry = profile.country; editError = "" }) { Text("EDIT", color = Gold) }
+                TextButton(onClick = { infoPage = "" }) { Text("CLOSE", color = Gold) }
+            }
+        },
         title = { Text("PLAYER PROFILE", color = Gold) },
         text = { Column {
             PlayerAvatar(profile.initials, Modifier.size(58.dp))
@@ -407,6 +420,42 @@ private fun HomeMenu(
             Text("Country: ${profile.country}", color = Ivory)
             Text(accountEmail, color = Color.LightGray, fontSize = 12.sp)
         } }, containerColor = Panel)
+    if (editingProfile) AlertDialog(
+        onDismissRequest = { if (!editBusy) editingProfile = false },
+        title = { Text("EDIT PLAYER PROFILE", color = Gold) },
+        text = {
+            Column {
+                OutlinedTextField(editName, { editName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true)
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.fillMaxWidth()) {
+                    OutlinedTextField(editGender, {}, modifier = Modifier.fillMaxWidth(), readOnly = true, label = { Text("Gender") }, trailingIcon = { Text("▾", color = Gold) })
+                    Box(Modifier.matchParentSize().clickable { editGenderMenu = true })
+                    DropdownMenu(editGenderMenu, { editGenderMenu = false }) {
+                        listOf("Male", "Female", "Prefer not to say").forEach { option ->
+                            DropdownMenuItem(text = { Text(option) }, onClick = { editGender = option; editGenderMenu = false })
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(editCountry, { editCountry = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Country") }, singleLine = true)
+                if (editError.isNotBlank()) Text(editError, color = Color(0xFFFF9292), fontSize = 11.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !editBusy && editName.trim().length >= 2 && editGender.isNotBlank() && editCountry.trim().length >= 2,
+                onClick = {
+                    editBusy = true
+                    val updated = LoveMatchRepository.PlayerProfile(editName.trim(), editGender, editCountry.trim())
+                    LoveMatchRepository.saveProfile(updated) { result ->
+                        editBusy = false
+                        result.fold(onSuccess = { onProfileUpdate(updated); editingProfile = false },
+                            onFailure = { editError = it.localizedMessage ?: "Could not update profile." })
+                    }
+                }) { Text(if (editBusy) "SAVING…" else "SAVE", color = Gold) }
+        },
+        dismissButton = { TextButton(onClick = { editingProfile = false }) { Text("CANCEL", color = Ivory) } },
+        containerColor = Panel
+    )
     if (infoPage == "analytics") AlertDialog(
         onDismissRequest = { infoPage = "" },
         confirmButton = { TextButton(onClick = { infoPage = "" }) { Text("CLOSE", color = Gold) } },
@@ -1127,6 +1176,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     onDismissNotice = { menuNotice = "" },
                     accountEmail = LoveMatchRepository.currentEmail.orEmpty(),
                     profile = playerProfile!!,
+                    onProfileUpdate = { playerProfile = it },
                     onSignOut = {
                         LoveMatchRepository.signOut()
                         playerProfile = null
