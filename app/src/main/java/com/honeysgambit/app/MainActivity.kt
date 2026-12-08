@@ -38,6 +38,8 @@ private fun squareAt(index: Int): Square {
     return Square.valueOf("${('A'.code + col).toChar()}${8 - row}")
 }
 
+private fun clockLabel(seconds: Int): String = "%02d:%02d".format(seconds / 60, seconds % 60)
+
 private fun pieceGlyph(piece: Piece): String = when (piece.name) {
     "WHITE_KING" -> "♔"
     "WHITE_QUEEN" -> "♕"
@@ -70,6 +72,9 @@ private fun HoneyGambitApp() {
     var selected by remember { mutableIntStateOf(-1) }
     var flipped by remember { mutableStateOf(false) }
     var moves by remember { mutableIntStateOf(0) }
+    var whiteSeconds by remember { mutableIntStateOf(300) }
+    var blackSeconds by remember { mutableIntStateOf(300) }
+    var flagFall by remember { mutableStateOf(false) }
     var lastMove by remember { mutableStateOf("Your story begins with the first move.") }
     var message by remember { mutableStateOf("White to move") }
     val positionHistory = remember { mutableStateListOf<String>() }
@@ -81,12 +86,15 @@ private fun HoneyGambitApp() {
         else legalMoves.filter { it.from == squareAt(selected) }.map { it.to }.toSet()
     }
     val whiteTurn = chess.sideToMove.name == "WHITE"
-    val gameOver = chess.isMated || chess.isStaleMate || chess.isDraw
+    val gameOver = chess.isMated || chess.isStaleMate || chess.isDraw || flagFall
 
     fun resetGame() {
         chess.loadFromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
         selected = -1
         moves = 0
+        whiteSeconds = 300
+        blackSeconds = 300
+        flagFall = false
         positionHistory.clear()
         moveHistory.clear()
         lastMove = "Your story begins with the first move."
@@ -96,6 +104,7 @@ private fun HoneyGambitApp() {
 
     fun updateStatus() {
         message = when {
+            flagFall -> if (chess.sideToMove.name == "WHITE") "Black wins · time" else "White wins · time"
             chess.isMated -> if (chess.sideToMove.name == "WHITE") "Black wins · checkmate" else "White wins · checkmate"
             chess.isStaleMate -> "Draw · stalemate"
             chess.isDraw -> "Draw"
@@ -104,11 +113,37 @@ private fun HoneyGambitApp() {
         }
     }
 
+    LaunchedEffect(moves, whiteTurn, gameOver) {
+        if (moves > 0 && !gameOver) {
+            while (true) {
+                kotlinx.coroutines.delay(1000)
+                if (whiteTurn) {
+                    if (whiteSeconds <= 1) {
+                        whiteSeconds = 0
+                        flagFall = true
+                        message = "Black wins · time"
+                        break
+                    }
+                    whiteSeconds--
+                } else {
+                    if (blackSeconds <= 1) {
+                        blackSeconds = 0
+                        flagFall = true
+                        message = "White wins · time"
+                        break
+                    }
+                    blackSeconds--
+                }
+            }
+        }
+    }
+
     fun undoMove() {
         if (positionHistory.isNotEmpty()) {
             chess.loadFromFen(positionHistory.removeAt(positionHistory.lastIndex))
             moveHistory.removeAt(moveHistory.lastIndex)
             moves = (moves - 1).coerceAtLeast(0)
+            flagFall = false
             selected = -1
             lastMove = moveHistory.lastOrNull() ?: "Your story begins with the first move."
             positionVersion++
@@ -155,7 +190,8 @@ private fun HoneyGambitApp() {
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(if (whiteTurn) "White to play" else "Black to play", color = Ivory, fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                        Text("Local two-player game", color = Color.Gray, fontSize = 10.sp)
+                        Text("Local two-player · 5 min each", color = Color.Gray, fontSize = 10.sp)
+                        Text("WHITE ${clockLabel(whiteSeconds)}   BLACK ${clockLabel(blackSeconds)}", color = Gold, fontSize = 10.sp, letterSpacing = 0.5.sp)
                     }
                     Text(message.uppercase(), color = Gold, fontSize = 9.sp, letterSpacing = 1.sp, textAlign = TextAlign.End)
                 }
