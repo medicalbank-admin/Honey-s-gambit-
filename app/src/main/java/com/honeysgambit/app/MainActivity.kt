@@ -25,6 +25,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.*
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -397,6 +399,78 @@ private fun LoveMatchScreen(initialInviteCode: String = "", onBack: () -> Unit, 
 }
 
 @Composable
+private fun LoveDualIntro(onFinished: () -> Unit) {
+    val transition = rememberInfiniteTransition(label = "love_dual_intro")
+    val glow by transition.animateFloat(
+        initialValue = 0.22f, targetValue = 0.78f,
+        animationSpec = infiniteRepeatable(tween(1150, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "glow"
+    )
+    val scale by transition.animateFloat(
+        initialValue = 0.88f, targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(tween(1450, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "scale"
+    )
+    var reveal by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        reveal = true
+        kotlinx.coroutines.delay(3400)
+        onFinished()
+    }
+    val titleAlpha by animateFloatAsState(if (reveal) 1f else 0f, tween(900), label = "titleAlpha")
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF351D2A), Color(0xFF15121B), Color(0xFF090B12)))
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.fillMaxSize().background(
+            Brush.radialGradient(listOf(Color(0x66D7A95B).copy(alpha = glow), Color.Transparent), radius = 720f)
+        ))
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 26.dp).graphicsLayer { alpha = titleAlpha },
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("✦", color = Gold.copy(alpha = glow), fontSize = 25.sp)
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Text("♔", color = Color(0xFFFFE8C1), fontSize = 54.sp,
+                    modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale })
+                Spacer(Modifier.width(22.dp))
+                Text("♥", color = Color(0xFFFFA9B9), fontSize = 38.sp)
+                Spacer(Modifier.width(22.dp))
+                Text("♚", color = Color(0xFFB7C4E8), fontSize = 54.sp,
+                    modifier = Modifier.graphicsLayer { scaleX = 2f - scale; scaleY = 2f - scale })
+            }
+            Spacer(Modifier.height(34.dp))
+            Text(
+                "THE LOVE DUAL",
+                color = Color(0xFFFFE8C1),
+                fontSize = 29.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 3.2.sp,
+                textAlign = TextAlign.Center,
+                style = androidx.compose.ui.text.TextStyle(
+                    shadow = Shadow(Color(0xFFD5A65D).copy(alpha = glow), Offset(0f, 0f), 24f)
+                )
+            )
+            Text("BEGINS", color = Color(0xFFFFD9D4), fontSize = 23.sp,
+                fontWeight = FontWeight.Light, letterSpacing = 8.sp)
+            Spacer(Modifier.height(20.dp))
+            Box(Modifier.width(112.dp).height(1.dp).background(
+                Brush.horizontalGradient(listOf(Color.Transparent, Gold, Color.Transparent))
+            ))
+            Spacer(Modifier.height(20.dp))
+            Text("Two hearts. Two minds. One beautiful battle.", color = Color(0xFFE7D9D8),
+                fontSize = 13.sp, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(44.dp))
+            Text("HONEY'S GAMBIT  ·  LOVE AT FIRST CHECKMATE", color = Gold.copy(alpha = .85f),
+                fontSize = 8.sp, letterSpacing = 1.5.sp, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+@Composable
 private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
     val board = remember { Board() }
     var selected by remember { mutableIntStateOf(-1) }
@@ -598,6 +672,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     var showMenu by remember { mutableStateOf(initialInviteCode.isBlank()) }
     var showLoveMatch by remember { mutableStateOf(initialInviteCode.isNotBlank()) }
     var onlineRoomCode by remember { mutableStateOf("") }
+    var showLoveDualIntro by remember { mutableStateOf(false) }
     var menuNotice by remember { mutableStateOf("") }
     var positionVersion by remember { mutableIntStateOf(0) }
     var selected by remember { mutableIntStateOf(-1) }
@@ -719,8 +794,10 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                 LoveMatchScreen(
                     initialInviteCode = initialInviteCode,
                     onBack = { showLoveMatch = false },
-                    onStartMatch = { code -> onlineRoomCode = code; showLoveMatch = false }
+                    onStartMatch = { code -> onlineRoomCode = code; showLoveMatch = false; showLoveDualIntro = true }
                 )
+            } else if (onlineRoomCode.isNotBlank() && showLoveDualIntro) {
+                LoveDualIntro(onFinished = { showLoveDualIntro = false })
             } else if (onlineRoomCode.isNotBlank()) {
                 OnlineMatchScreen(roomCode = onlineRoomCode, onBack = { onlineRoomCode = ""; showLoveMatch = true })
             } else Column(
