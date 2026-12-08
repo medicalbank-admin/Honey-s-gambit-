@@ -330,7 +330,7 @@ private fun LoveMatchScreen(initialInviteCode: String = "", onBack: () -> Unit, 
     Column(
         Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
             .background(Brush.verticalGradient(listOf(Color(0xFF24191B), Night, Color(0xFF0B0C0A))))
-            .padding(22.dp),
+            .verticalScroll(rememberScrollState()).padding(22.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -432,7 +432,7 @@ private fun LoveMatchScreen(initialInviteCode: String = "", onBack: () -> Unit, 
             Spacer(Modifier.height(10.dp))
             Text(error, color = Color(0xFFFF8F8F), fontSize = 12.sp, textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(18.dp))
         Text("PRIVATE ROOM CONNECTION", color = Gold, fontSize = 9.sp, letterSpacing = 1.2.sp)
         Text("Private invitations, live board updates and shared clocks use your Firebase account.", color = Color(0xFFAAA69A), fontSize = 10.sp, textAlign = TextAlign.Center)
     }
