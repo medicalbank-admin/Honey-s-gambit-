@@ -80,6 +80,7 @@ private fun HoneyGambitApp() {
     var lastMove by remember { mutableStateOf("Your story begins with the first move.") }
     var message by remember { mutableStateOf("White to move") }
     val positionHistory = remember { mutableStateListOf<String>() }
+    val clockHistory = remember { mutableStateListOf<Pair<Int, Int>>() }
     val moveHistory = remember { mutableStateListOf<String>() }
 
     val legalMoves = remember(positionVersion) { chess.legalMoves() }
@@ -98,6 +99,7 @@ private fun HoneyGambitApp() {
         blackSeconds = selectedMinutes * 60
         flagFall = false
         positionHistory.clear()
+        clockHistory.clear()
         moveHistory.clear()
         lastMove = "Your story begins with the first move."
         message = "White to move"
@@ -143,6 +145,9 @@ private fun HoneyGambitApp() {
     fun undoMove() {
         if (positionHistory.isNotEmpty()) {
             chess.loadFromFen(positionHistory.removeAt(positionHistory.lastIndex))
+            val previousClocks = clockHistory.removeAt(clockHistory.lastIndex)
+            whiteSeconds = previousClocks.first
+            blackSeconds = previousClocks.second
             moveHistory.removeAt(moveHistory.lastIndex)
             moves = (moves - 1).coerceAtLeast(0)
             flagFall = false
@@ -248,6 +253,7 @@ private fun HoneyGambitApp() {
                                                 val chosenMove = legalMoves.firstOrNull { it.from == from && it.to == target }
                                                 if (chosenMove != null) {
                                                     positionHistory.add(chess.fen)
+                                                    clockHistory.add(whiteSeconds to blackSeconds)
                                                     val moveText = "${chosenMove.from.toString().lowercase()}–${chosenMove.to.toString().lowercase()}"
                                                     moveHistory.add("${if (whiteTurn) "White" else "Black"}: $moveText")
                                                     chess.doMove(chosenMove)
