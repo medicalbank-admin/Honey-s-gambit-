@@ -1,0 +1,144 @@
+package com.honeysgambit.app
+
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.MutableData
+import com.google.firebase.database.Transaction
+import com.google.firebase.database.ValueEventListener
+import java.security.SecureRandom
+
+/**
+ * Firebase transport for private matches.
+ * Chess legality must still be checked locally before publishing a move.
+ */
+object LoveMatchRepository {
+    private const val DATABASE_URL =
+        "https://honey-s-gambit-default-rtdb.asia-southeast1.firebasedatabase.app/"
+    private val database by lazy { FirebaseDatabase.getInstance(DATABASE_URL).reference }
+    private val auth by lazy { FirebaseAuth.getInstance() }
+    private const val CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+    data class Room(
+        val code: String,
+        val hostUid: String,
+        val guestUid: String,
+        val fen: String,
+        val turn: String,
+        val status: String
+    ) {
+        val isFull: Boolean get() = guestUid.isNotBlank()
+    }
+
+    fun ensureSignedIn(onResult: (Result<String>) -> Unit) {
+        val current = auth.currentUser
+        if (current != null) {
+            onResult(Result.success(current.uid))
+            return
+        }
+        auth.signInAnonymously()
+            .addOnSuccessListener { result ->
+                val uid = result.user?.uid
+                if (uid.isNullOrBlank()) onResult(Result.failure(IllegalStateException("Firebase returned no user ID.")))
+                else onResult(Result.success(uid))
+            }
+            .addOnFailureListener { onResult(Result.failure(it)) }
+    }
+
+    fun createRoom(onResult: (Result<String>) -> Unit) {
+        ensureSignedIn { signedIn ->
+            signedIn.onFailure { onResult(Result.failure(it)); return@ensureSignedIn }
+            val uid = signedIn.getOrThrow()
+            createUniqueRoom(uid, 0, onResult)
+        }
+    }
+
+    private fun createUniqueRoom(uid: String, attempt: Int, onResult: (Result<String>) -> Unit) {
+        if (attempt >= 5) {
+            onResult(Result.failure(IllegalStateException("Could not reserve a room code. Please try again.")))
+            return
+        }
+        val code = buildString {
+            repeat(6) { append(CODE_ALPHABET[SecureRandom().nextInt(CODE_ALPHABET.length)]) }
+        }
+        val roomRef = database.child("rooms").child(code)
+        roomRef.runTransaction(object : Transaction.Handler {
+            override fun doTransaction(currentData: MutableData): Transaction.Result {
+                if (currentData.value != null) return Transaction.abort()
+                currentData.value = mapOf(
+                    "hostUid" to uid,
+                    "guestUid" to "",
+                    "fen" to "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                    "turn" to "WHITE",
+                    "status" to "WAITING",
+                    "createdAt" to System.currentTimeMillis()
+                )
+                return Transaction.success(currentData)
+            }
+            override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                when {
+                    error != null -> onResult(Result.failure(error.toException()))
+                    committed -> onResult(Result.success(code))
+                    else -> createUniqueRoom(uid, attempt + 1, onResult)
+                }
+            }
+        }, false)
+    }
+
+    fun joinRoom(rawCode: String, onResult: (Result<String>) -> Unit) {
+        val code = rawCode.trim().uppercase()
+        if (!code.matches(Regex("[A-HJ-NP-Z2-9]{6}"))) {
+            onResult(Result.failure(IllegalArgumentException("Enter the six-character room code.")))
+            return
+        }
+        ensureSignedIn { signedIn ->
+            signedIn.onFailure { onResult(Result.failure(it)); return@ensureSignedIn }
+            val uid = signedIn.getOrThrow()
+            val roomRef = database.child("rooms").child(code)
+            roomRef.child("guestUid").runTransaction(object : Transaction.Handler {
+                override fun doTransaction(currentData: MutableData): Transaction.Result {
+                    val currentGuest = currentData.value as? String
+                    if (!currentGuest.isNullOrBlank() && currentGuest != uid) return Transaction.abort()
+                    currentData.value = uid
+                    return Transaction.success(currentData)
+                }
+                override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                    when {
+                        error != null -> onResult(Result.failure(error.toException()))
+                        committed -> {
+                            roomRef.child("status").setValue("ACTIVE")
+                                .addOnSuccessListener { onResult(Result.success(code)) }
+                                .addOnFailureListener { onResult(Result.failure(it)) }
+                        }
+                        else -> onResult(Result.failure(IllegalStateException("Room does not exist or is already full.")))
+                    }
+                }
+            }, false)
+        }
+    }
+
+    fun observeRoom(code: String, onRoom: (Room?) -> Unit, onError: (String) -> Unit): ValueEventListener {
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                if (!snapshot.exists()) { onRoom(null); return }
+                val room = Room(
+                    code = code,
+                    hostUid = snapshot.child("hostUid").getValue(String::class.java).orEmpty(),
+                    guestUid = snapshot.child("guestUid").getValue(String::class.java).orEmpty(),
+                    fen = snapshot.child("fen").getValue(String::class.java).orEmpty(),
+                    turn = snapshot.child("turn").getValue(String::class.java).orEmpty(),
+                    status = snapshot.child("status").getValue(String::class.java).orEmpty()
+                )
+                onRoom(room)
+            }
+            override fun onCancelled(error: DatabaseError) { onError(error.message) }
+        }
+        database.child("rooms").child(code).addValueEventListener(listener)
+        return listener
+    }
+
+    fun removeRoomListener(code: String, listener: ValueEventListener) {
+        database.child("rooms").child(code).removeEventListener(listener)
+    }
+}
