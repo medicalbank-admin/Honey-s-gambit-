@@ -7,7 +7,7 @@ Honey's Gambit is a native **Android application** built with Kotlin and Jetpack
 ## Current Android build
 
 - Application ID: `com.honeysgambit.app`
-- Version: `1.4.1`
+- Version: `1.5.0`
 - Minimum Android: API 24 (Android 7.0)
 - UI: Jetpack Compose + Material 3
 - Chess rules: Chesslib legal move engine
@@ -41,3 +41,16 @@ The debug APK is for testing. A signed release build and Play Store publication 
 5. Online accounts, friend challenges, matchmaking, ratings, tournaments and leaderboards.
 
 This project is under active development. Features listed in the roadmap are not yet implemented.
+
+
+## Android release build and signing
+
+GitHub Actions now builds the **release variant**. Until a permanent signing key is configured, the workflow labels its output as an unsigned release APK; Android will not install that APK as a normal app. Do not distribute an unsigned build as a finished release.
+
+To enable installable, update-safe signed releases, add these four repository Actions secrets under Settings → Secrets and variables → Actions:
+- `ANDROID_KEYSTORE_BASE64`: Base64 text of your private JKS/keystore file
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+Keep the keystore and passwords private and backed up. The same keystore must be used for every future update. Never commit the keystore into this public repository.
