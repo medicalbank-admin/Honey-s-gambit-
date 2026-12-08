@@ -194,7 +194,7 @@ private fun HomeMenu(
             MenuTile("⚙", "SETTINGS", "Board & preferences", Modifier.weight(1f), onSettings)
         }
         Spacer(Modifier.weight(1f))
-        Text("HONEY'S GAMBIT  ·  VERSION 1.7.0", color = Color(0xFF77756B), fontSize = 9.sp, letterSpacing = 1.2.sp)
+        Text("HONEY'S GAMBIT  ·  VERSION 1.8.0", color = Color(0xFF77756B), fontSize = 9.sp, letterSpacing = 1.2.sp)
     }
     if (notice.isNotBlank()) {
         AlertDialog(onDismissRequest = onDismissNotice,
@@ -305,7 +305,7 @@ private fun LoveMatchScreen(initialInviteCode: String = "", onBack: () -> Unit, 
                     val chosen = selectedMinutes == minutes
                     TextButton(onClick = { selectedMinutes = minutes }, modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(vertical = 4.dp, horizontal = 0.dp)) {
-                        Text("\${minutes}m", color = if (chosen) Gold else Ivory,
+                        Text("${minutes}m", color = if (chosen) Gold else Ivory,
                             fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal)
                     }
                 }
