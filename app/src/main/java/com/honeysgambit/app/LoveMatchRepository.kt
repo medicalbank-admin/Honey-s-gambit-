@@ -27,6 +27,7 @@ object LoveMatchRepository {
         val guestUid: String,
         val fen: String,
         val turn: String,
+        val moveNumber: Long,
         val status: String
     ) {
         val isFull: Boolean get() = guestUid.isNotBlank()
