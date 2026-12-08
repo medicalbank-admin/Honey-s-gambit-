@@ -763,6 +763,7 @@ private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Mo
 
 @Composable
 private fun HoneyGambitApp(initialInviteCode: String = "") {
+    val context = LocalContext.current
     var authenticated by remember { mutableStateOf(LoveMatchRepository.currentUid != null) }
     val chess = remember { Board() }
     var showMenu by remember { mutableStateOf(initialInviteCode.isBlank()) }
