@@ -68,7 +68,23 @@ object LoveMatchRepository {
         ensureSignedIn { signedIn ->
             signedIn.onFailure { onResult(Result.failure(it)); return@ensureSignedIn }
             val uid = signedIn.getOrThrow()
-            createUniqueRoom(uid, timeMinutes, hostColor, 0, onResult)
+            database.child("users").child(uid).child("inviteCode").get()
+                .addOnSuccessListener { saved ->
+                    val existingCode = saved.getValue(String::class.java)
+                    if (!existingCode.isNullOrBlank()) {
+                        onResult(Result.success(existingCode))
+                    } else {
+                        createUniqueRoom(uid, timeMinutes, hostColor, 0) { created ->
+                            created.onSuccess { code ->
+                                database.child("users").child(uid).child("inviteCode").setValue(code)
+                                    .addOnSuccessListener { onResult(Result.success(code)) }
+                                    .addOnFailureListener { onResult(Result.failure(it)) }
+                            }
+                            created.onFailure { onResult(Result.failure(it)) }
+                        }
+                    }
+                }
+                .addOnFailureListener { onResult(Result.failure(it)) }
         }
     }
 
