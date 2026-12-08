@@ -543,6 +543,14 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
     val blackClock = clockLabel((blackRemainingMs / 1000L).toInt())
     val timeExpired = room?.isFull == true && (whiteRemainingMs == 0L || blackRemainingMs == 0L)
     val whiteTurn = board.sideToMove.name == "WHITE"
+    val gameResult = when {
+        timeExpired -> if (whiteRemainingMs == 0L) "BLACK WINS ON TIME" else "WHITE WINS ON TIME"
+        board.isMated -> if (whiteTurn) "BLACK WINS · CHECKMATE" else "WHITE WINS · CHECKMATE"
+        board.isStaleMate -> "DRAW · STALEMATE"
+        board.isDraw -> "DRAW"
+        board.isKingAttacked -> if (whiteTurn) "WHITE KING IN CHECK" else "BLACK KING IN CHECK"
+        else -> ""
+    }
     val legalMoves = remember(positionVersion) { board.legalMoves() }
     val destinations = remember(positionVersion, selected) {
         if (selected < 0) emptySet()
@@ -591,7 +599,7 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
         .background(Brush.verticalGradient(listOf(Color(0xFF24191B), Night, Color(0xFF0B0C0A))))
-        .padding(horizontal = 14.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        .verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("‹ BACK", color = Gold) }
             Spacer(Modifier.weight(1f))
@@ -607,8 +615,18 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
             Text("WHITE  $whiteClock", color = if (room?.turn == "WHITE") Gold else Ivory, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text("BLACK  $blackClock", color = if (room?.turn == "BLACK") Gold else Ivory, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
-        if (timeExpired) Text(if (whiteRemainingMs == 0L) "BLACK WINS ON TIME" else "WHITE WINS ON TIME",
-            color = Color(0xFFFFC47A), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        if (gameResult.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth().background(
+                if (gameResult.contains("CHECKMATE") || gameResult.contains("WINS ON TIME"))
+                    Color(0xFF49303A) else Color(0xFF302B22),
+                RoundedCornerShape(10.dp)
+            ).border(1.dp, Gold.copy(alpha = .55f), RoundedCornerShape(10.dp)).padding(12.dp)) {
+                Text(gameResult, color = Color(0xFFFFDCA0), fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold, letterSpacing = 1.1.sp,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
+        }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (whiteTurn) "♔" else "♚", color = Gold, fontSize = 24.sp)
@@ -701,7 +719,7 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
         }
         if (syncing) Text("SYNCHRONIZING MOVE…", color = Gold, fontSize = 10.sp)
         if (error.isNotBlank()) Text(error, color = Color(0xFFFF8F8F), fontSize = 11.sp, textAlign = TextAlign.Center)
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(12.dp))
         Text("Moves are validated locally by the chess rules engine and synchronized through Firebase.",
             color = Color(0xFFAAA69A), fontSize = 9.sp, textAlign = TextAlign.Center)
     }
