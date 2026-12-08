@@ -158,7 +158,7 @@ private fun HomeMenu(
 
 
 @Composable
-private fun LoveMatchScreen(onBack: () -> Unit) {
+private fun LoveMatchScreen(onBack: () -> Unit, onStartMatch: (String) -> Unit) {
     var roomCode by remember { mutableStateOf("") }
     var activeRoomCode by remember { mutableStateOf("") }
     var currentUid by remember { mutableStateOf("") }
@@ -280,6 +280,11 @@ private fun LoveMatchScreen(onBack: () -> Unit) {
                 if (roomIsFull) {
                     Spacer(Modifier.height(8.dp))
                     Text("ROOM CONNECTED", color = Color(0xFF9FD6A4), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = { onStartMatch(activeRoomCode) }, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
+                        Text("ENTER CHESS MATCH", fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
@@ -290,6 +295,136 @@ private fun LoveMatchScreen(onBack: () -> Unit) {
         Spacer(Modifier.weight(1f))
         Text("PRIVATE ROOM CONNECTION", color = Gold, fontSize = 9.sp, letterSpacing = 1.2.sp)
         Text("Room creation and joining use Firebase. Live chessboard move synchronization is the next implementation step.", color = Color(0xFFAAA69A), fontSize = 10.sp, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
+    val board = remember { Board() }
+    var selected by remember { mutableIntStateOf(-1) }
+    var flipped by remember { mutableStateOf(false) }
+    var positionVersion by remember { mutableIntStateOf(0) }
+    var room by remember { mutableStateOf<LoveMatchRepository.Room?>(null) }
+    var error by remember { mutableStateOf("") }
+    var syncing by remember { mutableStateOf(false) }
+    var lastSeenMove by remember { mutableLongStateOf(-1L) }
+    val uid = LoveMatchRepository.currentUid.orEmpty()
+    val isHost = room?.hostUid == uid
+    val myColor = if (isHost) "WHITE" else "BLACK"
+    val whiteTurn = board.sideToMove.name == "WHITE"
+    val legalMoves = remember(positionVersion) { board.legalMoves() }
+    val destinations = remember(positionVersion, selected) {
+        if (selected < 0) emptySet()
+        else legalMoves.filter { it.from == squareAt(selected) }.map { it.to }.toSet()
+    }
+
+    DisposableEffect(roomCode) {
+        val listener = LoveMatchRepository.observeRoom(roomCode,
+            onRoom = { latest ->
+                room = latest
+                if (latest != null && latest.fen.isNotBlank() && latest.moveNumber > lastSeenMove) {
+                    try {
+                        if (latest.fen != board.fen) {
+                            board.loadFromFen(latest.fen)
+                            selected = -1
+                            positionVersion++
+                        }
+                        lastSeenMove = latest.moveNumber
+                    } catch (e: Exception) { error = "Received an invalid board position." }
+                }
+            },
+            onError = { error = it })
+        onDispose { LoveMatchRepository.removeRoomListener(roomCode, listener) }
+    }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+        .background(Brush.verticalGradient(listOf(Color(0xFF24191B), Night, Color(0xFF0B0C0A))))
+        .padding(horizontal = 14.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("‹ BACK", color = Gold) }
+            Spacer(Modifier.weight(1f))
+            Text("ROOM $roomCode", color = Gold, fontSize = 11.sp, letterSpacing = 1.3.sp)
+        }
+        Text("PLAY WITH MY LOVE", color = Ivory, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text(if (myColor == "WHITE") "You are White · your wife is Black" else "You are Black · your wife is White",
+            color = Color(0xFFCEB9B5), fontSize = 11.sp)
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (whiteTurn) "♔" else "♚", color = Gold, fontSize = 24.sp)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(if (whiteTurn) "White to move" else "Black to move", color = Ivory, fontWeight = FontWeight.SemiBold)
+                Text(if (room?.isFull == true) "Both players connected" else "Waiting for second player", color = Color(0xFFAAA69A), fontSize = 10.sp)
+            }
+            Text(if (whiteTurn == (myColor == "WHITE")) "YOUR TURN" else "OPPONENT",
+                color = Gold, fontSize = 9.sp, letterSpacing = 1.sp)
+        }
+        Spacer(Modifier.height(12.dp))
+        Column(Modifier.fillMaxWidth().background(Color(0xFF24231D), RoundedCornerShape(7.dp)).padding(7.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                (0..7).forEach { Text(if (flipped) "hgfedcba"[it].toString() else "abcdefgh"[it].toString(), color = Gold, fontSize = 9.sp) }
+            }
+            Spacer(Modifier.height(4.dp))
+            repeat(8) { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    repeat(8) { col ->
+                        val displayIndex = row * 8 + col
+                        val index = if (!flipped) displayIndex else (7 - row) * 8 + (7 - col)
+                        val square = squareAt(index)
+                        val piece = board.getPiece(square)
+                        val light = (row + col) % 2 == 0
+                        val squareColor = when { selected == index -> Color(0xFFD3B15E); light -> LightSquare; else -> DarkSquare }
+                        Box(Modifier.weight(1f).aspectRatio(1f).padding(0.5.dp).background(squareColor)
+                            .clickable(enabled = !syncing && room?.isFull == true && !board.isMated && !board.isDraw && !board.isStaleMate) {
+                                if (whiteTurn != (myColor == "WHITE")) return@clickable
+                                if (selected < 0) {
+                                    if (piece != Piece.NONE && piece.name.startsWith(myColor)) selected = index
+                                } else {
+                                    val move = legalMoves.firstOrNull { it.from == squareAt(selected) && it.to == square }
+                                    if (move != null) {
+                                        val before = board.fen
+                                        try {
+                                            board.doMove(move)
+                                            syncing = true
+                                            selected = -1
+                                            positionVersion++
+                                            val next = if (board.sideToMove.name == "WHITE") "WHITE" else "BLACK"
+                                            val moveLabel = "${move.from.toString().lowercase()}-${move.to.toString().lowercase()}"
+                                            LoveMatchRepository.publishPosition(roomCode, board.fen, next, moveLabel) { result ->
+                                                syncing = false
+                                                result.onFailure {
+                                                    board.loadFromFen(before)
+                                                    positionVersion++
+                                                    error = it.message ?: "Move could not be synchronized."
+                                                }
+                                            }
+                                        } catch (e: Exception) { error = "That move could not be applied." }
+                                    } else if (piece != Piece.NONE && piece.name.startsWith(myColor)) selected = index
+                                    else selected = -1
+                                }
+                            }, contentAlignment = Alignment.Center) {
+                            if (square in destinations) Box(Modifier.size(9.dp).background(Color(0xFF554A32), RoundedCornerShape(50)))
+                            if (piece != Piece.NONE) Text(pieceGlyph(piece),
+                                color = if (piece.name.startsWith("WHITE")) Color.White else Color(0xFF24231F), fontSize = 29.sp)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                (0..7).forEach { Text(if (flipped) "abcdefgh"[it].toString() else "hgfedcba"[it].toString(), color = Gold, fontSize = 9.sp) }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { flipped = !flipped }, modifier = Modifier.weight(1f), border = BorderStroke(1.dp, Gold)) { Text("Flip board", color = Ivory) }
+            OutlinedButton(onClick = { selected = -1 }, modifier = Modifier.weight(1f), border = BorderStroke(1.dp, Gold)) { Text("Clear selection", color = Ivory) }
+        }
+        if (syncing) Text("SYNCHRONIZING MOVE…", color = Gold, fontSize = 10.sp)
+        if (error.isNotBlank()) Text(error, color = Color(0xFFFF8F8F), fontSize = 11.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.weight(1f))
+        Text("Moves are validated locally by the chess rules engine and synchronized through Firebase.",
+            color = Color(0xFFAAA69A), fontSize = 9.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -314,6 +449,7 @@ private fun HoneyGambitApp() {
     val chess = remember { Board() }
     var showMenu by remember { mutableStateOf(true) }
     var showLoveMatch by remember { mutableStateOf(false) }
+    var onlineRoomCode by remember { mutableStateOf("") }
     var menuNotice by remember { mutableStateOf("") }
     var positionVersion by remember { mutableIntStateOf(0) }
     var selected by remember { mutableIntStateOf(-1) }
@@ -422,7 +558,12 @@ private fun HoneyGambitApp() {
                     onDismissNotice = { menuNotice = "" }
                 )
             } else if (showLoveMatch) {
-                LoveMatchScreen(onBack = { showLoveMatch = false })
+                LoveMatchScreen(
+                    onBack = { showLoveMatch = false },
+                    onStartMatch = { code -> onlineRoomCode = code; showLoveMatch = false }
+                )
+            } else if (onlineRoomCode.isNotBlank()) {
+                OnlineMatchScreen(roomCode = onlineRoomCode, onBack = { onlineRoomCode = ""; showLoveMatch = true })
             } else Column(
                 modifier = Modifier.fillMaxSize().statusBarsPadding()
                     .navigationBarsPadding().padding(horizontal = 18.dp),
