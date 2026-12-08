@@ -237,7 +237,8 @@ private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Mo
 @Composable
 private fun HoneyGambitApp() {
     val chess = remember { Board() }
-    var showMenu by remember { mutableStateOf(true) }\n    var showLoveMatch by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(true) }
+    var showLoveMatch by remember { mutableStateOf(false) }
     var menuNotice by remember { mutableStateOf("") }
     var positionVersion by remember { mutableIntStateOf(0) }
     var selected by remember { mutableIntStateOf(-1) }
