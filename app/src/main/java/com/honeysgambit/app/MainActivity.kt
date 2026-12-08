@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun HomeMenu(
     onPlay: () -> Unit,
+    onLove: () -> Unit,
     onComputer: () -> Unit,
     onPuzzles: () -> Unit,
     onLearn: () -> Unit,
@@ -128,6 +129,12 @@ private fun HomeMenu(
             Text("PLAY CHESS", fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
         }
         Spacer(Modifier.height(11.dp))
+        Button(onClick = onLove, modifier = Modifier.fillMaxWidth().height(58.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3A2529), contentColor = Color(0xFFFFD9D4))) {
+            Text("♥  PLAY WITH MY LOVE  ♥", fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+        }
+        Spacer(Modifier.height(11.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MenuTile("♟", "PLAY COMPUTER", "Challenge an engine", Modifier.weight(1f), onComputer)
             MenuTile("✦", "PUZZLES", "Sharpen your vision", Modifier.weight(1f), onPuzzles)
@@ -145,6 +152,68 @@ private fun HomeMenu(
             confirmButton = { TextButton(onClick = onDismissNotice) { Text("GOT IT", color = Gold) } },
             title = { Text("COMING SOON", color = Gold) },
             text = { Text(notice, color = Ivory) },
+            containerColor = Panel)
+    }
+}
+
+
+@Composable
+private fun LoveMatchScreen(onBack: () -> Unit) {
+    var roomCode by remember { mutableStateOf("") }
+    var showCreateInfo by remember { mutableStateOf(false) }
+    var showJoinInfo by remember { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+            .background(Brush.verticalGradient(listOf(Color(0xFF24191B), Night, Color(0xFF0B0C0A))))
+            .padding(22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("‹  BACK", color = Gold) }
+            Spacer(Modifier.weight(1f))
+            Text("PRIVATE MATCH", color = Gold, fontSize = 10.sp, letterSpacing = 1.5.sp)
+        }
+        Spacer(Modifier.height(34.dp))
+        Text("♥", color = Color(0xFFFFC8C8), fontSize = 64.sp)
+        Text("PLAY WITH MY LOVE", color = Ivory, fontSize = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text("Two hearts. One chessboard.", color = Color(0xFFCEB9B5), fontSize = 13.sp)
+        Spacer(Modifier.height(30.dp))
+        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp))
+            .border(1.dp, Gold.copy(alpha = .3f), RoundedCornerShape(18.dp)).padding(18.dp)) {
+            Text("CREATE A PRIVATE ROOM", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Spacer(Modifier.height(8.dp))
+            Text("Start a private match and invite your wife with a room code. Live rooms will activate after the Firebase connection is configured.", color = Ivory, fontSize = 13.sp)
+            Spacer(Modifier.height(14.dp))
+            Button(onClick = { showCreateInfo = true }, modifier = Modifier.fillMaxWidth().height(50.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
+                Text("CREATE PRIVATE ROOM", fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp))
+            .border(1.dp, Gold.copy(alpha = .3f), RoundedCornerShape(18.dp)).padding(18.dp)) {
+            Text("JOIN A ROOM", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(value = roomCode, onValueChange = { roomCode = it.take(8).uppercase() },
+                modifier = Modifier.fillMaxWidth(), label = { Text("Enter your room code") },
+                singleLine = true, colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Gold, unfocusedBorderColor = Color.Gray,
+                    focusedLabelColor = Gold, cursorColor = Gold))
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(onClick = { showJoinInfo = true }, enabled = roomCode.length >= 4,
+                modifier = Modifier.fillMaxWidth().height(50.dp), border = BorderStroke(1.dp, Gold)) {
+                Text("JOIN PRIVATE ROOM", color = Ivory, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Text("ONLINE MULTIPLAYER SETUP IN PROGRESS", color = Gold, fontSize = 9.sp, letterSpacing = 1.2.sp)
+        Text("This screen is the interface preview. Room creation and live move syncing are not active yet.", color = Color(0xFFAAA69A), fontSize = 10.sp, textAlign = TextAlign.Center)
+    }
+    if (showCreateInfo || showJoinInfo) {
+        AlertDialog(onDismissRequest = { showCreateInfo = false; showJoinInfo = false },
+            confirmButton = { TextButton(onClick = { showCreateInfo = false; showJoinInfo = false }) { Text("OK", color = Gold) } },
+            title = { Text("ONLINE PLAY NOT CONNECTED", color = Gold) },
+            text = { Text("The app does not yet have a Firebase project configuration. I’m preparing the multiplayer connection next; no fake room or invitation will be generated.", color = Ivory) },
             containerColor = Panel)
     }
 }
@@ -168,7 +237,7 @@ private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Mo
 @Composable
 private fun HoneyGambitApp() {
     val chess = remember { Board() }
-    var showMenu by remember { mutableStateOf(true) }
+    var showMenu by remember { mutableStateOf(true) }\n    var showLoveMatch by remember { mutableStateOf(false) }
     var menuNotice by remember { mutableStateOf("") }
     var positionVersion by remember { mutableIntStateOf(0) }
     var selected by remember { mutableIntStateOf(-1) }
