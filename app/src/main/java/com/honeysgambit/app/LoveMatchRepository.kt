@@ -63,7 +63,10 @@ object LoveMatchRepository {
         val moveNumber: Long,
         val status: String,
         val timeMinutes: Int,
-        val hostColor: String
+        val hostColor: String,
+        val whiteMillis: Long,
+        val blackMillis: Long,
+        val turnStartedAt: Long
     ) {
         val isFull: Boolean get() = guestUid.isNotBlank()
     }
@@ -116,7 +119,10 @@ object LoveMatchRepository {
                 "fen" to "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
                 "turn" to "WHITE",
                 "moveNumber" to 0,
-                "lastMove" to ""
+                "lastMove" to "",
+                "whiteMillis" to timeMinutes * 60_000L,
+                "blackMillis" to timeMinutes * 60_000L,
+                "turnStartedAt" to 0L
             ),
             "status" to "WAITING",
             "settings" to mapOf(
@@ -154,7 +160,11 @@ object LoveMatchRepository {
                         error != null -> onResult(Result.failure(error.toException()))
                         committed -> {
                             roomRef.child("status").setValue("ACTIVE")
-                                .addOnSuccessListener { onResult(Result.success(code)) }
+                                .addOnSuccessListener {
+                                    roomRef.child("position").child("turnStartedAt").setValue(currentServerTimeMillis())
+                                        .addOnSuccessListener { onResult(Result.success(code)) }
+                                        .addOnFailureListener { onResult(Result.failure(it)) }
+                                }
                                 .addOnFailureListener { onResult(Result.failure(it)) }
                         }
                         else -> onResult(Result.failure(IllegalStateException("Room does not exist or is already full.")))
@@ -169,6 +179,8 @@ object LoveMatchRepository {
         fen: String,
         nextTurn: String,
         lastMove: String,
+        whiteMillis: Long,
+        blackMillis: Long,
         onResult: (Result<Unit>) -> Unit
     ) {
         ensureSignedIn { signedIn ->
@@ -185,6 +197,9 @@ object LoveMatchRepository {
                     val oldNumber = currentData.child("moveNumber").getValue(Long::class.java) ?: 0L
                     currentData.child("moveNumber").value = oldNumber + 1L
                     currentData.child("lastMove").value = lastMove
+                    currentData.child("whiteMillis").value = whiteMillis.coerceAtLeast(0L)
+                    currentData.child("blackMillis").value = blackMillis.coerceAtLeast(0L)
+                    currentData.child("turnStartedAt").value = currentServerTimeMillis()
                     return Transaction.success(currentData)
                 }
                 override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
@@ -213,7 +228,10 @@ object LoveMatchRepository {
                     moveNumber = snapshot.child("position").child("moveNumber").getValue(Long::class.java) ?: 0L,
                     status = snapshot.child("status").getValue(String::class.java).orEmpty(),
                     timeMinutes = snapshot.child("settings").child("timeMinutes").getValue(Int::class.java) ?: 5,
-                    hostColor = snapshot.child("settings").child("hostColor").getValue(String::class.java) ?: "WHITE"
+                    hostColor = snapshot.child("settings").child("hostColor").getValue(String::class.java) ?: "WHITE",
+                    whiteMillis = snapshot.child("position").child("whiteMillis").getValue(Long::class.java) ?: 300_000L,
+                    blackMillis = snapshot.child("position").child("blackMillis").getValue(Long::class.java) ?: 300_000L,
+                    turnStartedAt = snapshot.child("position").child("turnStartedAt").getValue(Long::class.java) ?: 0L
                 )
                 onRoom(room)
             }
