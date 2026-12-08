@@ -704,12 +704,26 @@ private fun LoveDualIntro(onFinished: () -> Unit) {
 }
 
 @Composable
+private fun PlayerIdentityCard(label: String, profile: LoveMatchRepository.PlayerProfile?, modifier: Modifier = Modifier) {
+    Column(modifier.background(Panel, RoundedCornerShape(13.dp)).border(1.dp, Gold.copy(alpha = .28f), RoundedCornerShape(13.dp)).padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        PlayerAvatar(profile?.initials ?: "?", Modifier.size(42.dp))
+        Spacer(Modifier.height(5.dp))
+        Text(profile?.name?.ifBlank { "Connecting…" } ?: "Connecting…", color = Ivory, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(profile?.country ?: " ", color = Color.LightGray, fontSize = 10.sp, maxLines = 1)
+        Text(label, color = Gold, fontSize = 8.sp, letterSpacing = 1.5.sp)
+    }
+}
+
+@Composable
 private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
     val board = remember { Board() }
     var selected by remember { mutableIntStateOf(-1) }
     var flipped by remember { mutableStateOf(false) }
     var positionVersion by remember { mutableIntStateOf(0) }
     var room by remember { mutableStateOf<LoveMatchRepository.Room?>(null) }
+    var whitePlayer by remember { mutableStateOf<LoveMatchRepository.PlayerProfile?>(null) }
+    var blackPlayer by remember { mutableStateOf<LoveMatchRepository.PlayerProfile?>(null) }
     var error by remember { mutableStateOf("") }
     var syncing by remember { mutableStateOf(false) }
     var lastSeenMove by remember { mutableLongStateOf(0L) }
@@ -718,6 +732,12 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
     val isHost = room?.hostUid == uid
     val hostColor = room?.hostColor ?: "WHITE"
     val myColor = if (isHost) hostColor else if (hostColor == "WHITE") "BLACK" else "WHITE"
+    val whiteUid = if (hostColor == "WHITE") room?.hostUid.orEmpty() else room?.guestUid.orEmpty()
+    val blackUid = if (hostColor == "BLACK") room?.hostUid.orEmpty() else room?.guestUid.orEmpty()
+    LaunchedEffect(whiteUid, blackUid) {
+        if (whiteUid.isNotBlank()) LoveMatchRepository.loadProfile(whiteUid) { whitePlayer = it.getOrNull() }
+        if (blackUid.isNotBlank()) LoveMatchRepository.loadProfile(blackUid) { blackPlayer = it.getOrNull() }
+    }
     LaunchedEffect(myColor) { flipped = myColor == "BLACK" }
     val context = LocalContext.current
     var serverNow by remember { mutableLongStateOf(LoveMatchRepository.currentServerTimeMillis()) }
@@ -798,7 +818,10 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
             Spacer(Modifier.weight(1f))
             Text("ROOM $roomCode", color = Gold, fontSize = 11.sp, letterSpacing = 1.3.sp)
         }
-        Text("PLAY WITH MY LOVE", color = Ivory, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlayerIdentityCard("WHITE", whitePlayer, Modifier.weight(1f))
+            PlayerIdentityCard("BLACK", blackPlayer, Modifier.weight(1f))
+        }
         Text(if (myColor == "WHITE") "You are White · your partner is Black" else "You are Black · your partner is White",
             color = Color(0xFFCEB9B5), fontSize = 11.sp)
         Text("${room?.timeMinutes ?: 5} minutes per player · Host selected ${hostColor.lowercase().replaceFirstChar { it.uppercase() }}",
