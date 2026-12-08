@@ -65,7 +65,8 @@ object LoveMatchRepository {
         val hostColor: String,
         val whiteMillis: Long,
         val blackMillis: Long,
-        val turnStartedAt: Long
+        val turnStartedAt: Long,
+        val lastMove: String
     ) {
         val isFull: Boolean get() = guestUid.isNotBlank()
     }
@@ -237,7 +238,8 @@ object LoveMatchRepository {
                     hostColor = snapshot.child("settings").child("hostColor").getValue(String::class.java) ?: "WHITE",
                     whiteMillis = snapshot.child("position").child("whiteMillis").getValue(Long::class.java) ?: 300_000L,
                     blackMillis = snapshot.child("position").child("blackMillis").getValue(Long::class.java) ?: 300_000L,
-                    turnStartedAt = snapshot.child("position").child("turnStartedAt").getValue(Long::class.java) ?: 0L
+                    turnStartedAt = snapshot.child("position").child("turnStartedAt").getValue(Long::class.java) ?: 0L,
+                    lastMove = snapshot.child("position").child("lastMove").getValue(String::class.java).orEmpty()
                 )
                 onRoom(room)
             }
