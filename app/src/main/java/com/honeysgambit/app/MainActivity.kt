@@ -72,6 +72,8 @@ private fun HoneyGambitApp() {
     var moves by remember { mutableIntStateOf(0) }
     var lastMove by remember { mutableStateOf("Your story begins with the first move.") }
     var message by remember { mutableStateOf("White to move") }
+    val positionHistory = remember { mutableStateListOf<String>() }
+    val moveHistory = remember { mutableStateListOf<String>() }
 
     val legalMoves = remember(positionVersion) { chess.legalMoves() }
     val destinations = remember(positionVersion, selected) {
@@ -85,6 +87,8 @@ private fun HoneyGambitApp() {
         chess.loadFromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
         selected = -1
         moves = 0
+        positionHistory.clear()
+        moveHistory.clear()
         lastMove = "Your story begins with the first move."
         message = "White to move"
         positionVersion++
@@ -97,6 +101,18 @@ private fun HoneyGambitApp() {
             chess.isDraw -> "Draw"
             chess.isKingAttacked -> if (chess.sideToMove.name == "WHITE") "White is in check" else "Black is in check"
             else -> if (chess.sideToMove.name == "WHITE") "White to move" else "Black to move"
+        }
+    }
+
+    fun undoMove() {
+        if (positionHistory.isNotEmpty()) {
+            chess.loadFromFen(positionHistory.removeAt(positionHistory.lastIndex))
+            moveHistory.removeAt(moveHistory.lastIndex)
+            moves = (moves - 1).coerceAtLeast(0)
+            selected = -1
+            lastMove = moveHistory.lastOrNull() ?: "Your story begins with the first move."
+            positionVersion++
+            updateStatus()
         }
     }
 
@@ -175,9 +191,12 @@ private fun HoneyGambitApp() {
                                                 val from = squareAt(selected)
                                                 val chosenMove = legalMoves.firstOrNull { it.from == from && it.to == target }
                                                 if (chosenMove != null) {
+                                                    positionHistory.add(chess.fen)
+                                                    val moveText = "${chosenMove.from.toString().lowercase()}–${chosenMove.to.toString().lowercase()}"
+                                                    moveHistory.add("${if (whiteTurn) "White" else "Black"}: $moveText")
                                                     chess.doMove(chosenMove)
                                                     moves++
-                                                    lastMove = chosenMove.toString()
+                                                    lastMove = moveText
                                                     selected = -1
                                                     positionVersion++
                                                     updateStatus()
@@ -216,6 +235,9 @@ private fun HoneyGambitApp() {
                     OutlinedButton(onClick = { selected = -1; flipped = !flipped }, modifier = Modifier.weight(1f), border = BorderStroke(1.dp, Gold)) {
                         Icon(Icons.Default.SwapVert, null, tint = Gold); Spacer(Modifier.width(5.dp)); Text("Flip board", color = Ivory, fontSize = 11.sp)
                     }
+                    OutlinedButton(onClick = { undoMove() }, enabled = positionHistory.isNotEmpty(), modifier = Modifier.weight(1f), border = BorderStroke(1.dp, Gold)) {
+                        Text("Undo", color = Ivory, fontSize = 11.sp)
+                    }
                     Button(onClick = { resetGame() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
                         Icon(Icons.Default.Refresh, null); Spacer(Modifier.width(5.dp)); Text("New game", fontSize = 11.sp)
                     }
@@ -227,7 +249,15 @@ private fun HoneyGambitApp() {
                 }
                 Spacer(Modifier.height(8.dp))
                 Box(Modifier.fillMaxWidth().weight(1f).background(Panel, RoundedCornerShape(9.dp)).padding(14.dp), contentAlignment = Alignment.Center) {
-                    Text(if (moves == 0) lastMove else "Last move: $lastMove", color = Color(0xFFAAA69A), fontSize = 12.sp, textAlign = TextAlign.Center)
+                    if (moveHistory.isEmpty()) {
+                        Text("Your story begins with the first move.", color = Color(0xFFAAA69A), fontSize = 12.sp, textAlign = TextAlign.Center)
+                    } else {
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
+                            moveHistory.takeLast(6).forEach { entry ->
+                                Text(entry, color = Color(0xFFAAA69A), fontSize = 11.sp, modifier = Modifier.padding(vertical = 2.dp))
+                            }
+                        }
+                    }
                 }
                 Text("© 2026 HONEY'S GAMBIT  ·  MADE FOR THE LOVE OF THE GAME", color = Color(0xFF77756B), fontSize = 8.sp, letterSpacing = 1.sp, modifier = Modifier.padding(vertical = 14.dp))
             }
