@@ -392,7 +392,7 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
     var room by remember { mutableStateOf<LoveMatchRepository.Room?>(null) }
     var error by remember { mutableStateOf("") }
     var syncing by remember { mutableStateOf(false) }
-    var lastSeenMove by remember { mutableLongStateOf(-1L) }
+    var lastSeenMove by remember { mutableLongStateOf(0L) }
     val uid = LoveMatchRepository.currentUid.orEmpty()
     val isHost = room?.hostUid == uid
     val hostColor = room?.hostColor ?: "WHITE"
@@ -415,6 +415,14 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                             board.loadFromFen(latest.fen)
                             selected = -1
                             positionVersion++
+                        }
+                        if (latest.moveNumber > 0L) {
+                            val event = when {
+                                board.isMated -> "checkmate"
+                                board.isKingAttacked -> "check"
+                                else -> "move"
+                            }
+                            playChessFeedback(context, event)
                         }
                         lastSeenMove = latest.moveNumber
                     } catch (e: Exception) { error = "Received an invalid board position." }
@@ -482,15 +490,6 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                                             val moveLabel = "${move.from.toString().lowercase()}-${move.to.toString().lowercase()}"
                                             LoveMatchRepository.publishPosition(roomCode, board.fen, next, moveLabel) { result ->
                                                 syncing = false
-                                                result.onSuccess {
-                                                    val event = when {
-                                                        board.isMated -> "checkmate"
-                                                        board.isKingAttacked -> "check"
-                                                        wasCapture -> "capture"
-                                                        else -> "move"
-                                                    }
-                                                    playChessFeedback(context, event)
-                                                }
                                                 result.onFailure {
                                                     board.loadFromFen(before)
                                                     positionVersion++
