@@ -2,27 +2,41 @@
 
 **Love at first checkmate.**
 
-Honey's Gambit is an **Android application**, built natively with Kotlin and Jetpack Compose. It is not a website.
+Honey's Gambit is a native **Android application** built with Kotlin and Jetpack Compose.
 
-## Android project
+## Current Android build
 
 - Application ID: `com.honeysgambit.app`
+- Version: `1.2.0`
 - Minimum Android: API 24 (Android 7.0)
 - UI: Jetpack Compose + Material 3
-- Build system: Gradle / Android Gradle Plugin
+- Chess rules: Chesslib legal move engine
+- Build: GitHub Actions generates a debug APK on pushes to `main`
 
-## Build
+## Gameplay currently implemented
 
-Open this repository in Android Studio, allow Gradle sync, then choose **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+- Local two-player chess on one device.
+- Legal move validation and available-move indicators.
+- Check, checkmate, stalemate and draw status.
+- Castling, en passant and promotion supported by the chess rules engine.
+- Board flip, new game, move history and undo.
+- Premium midnight, ivory and champagne-gold visual direction.
 
-GitHub Actions checks the Android debug build on every push to `main`.
+## Download the Android APK
 
-## Product roadmap
+1. Open the repository's **Actions** tab.
+2. Select the latest successful **Honey's Gambit Android Build** run.
+3. Scroll to **Artifacts** and download `honeys-gambit-debug-apk`.
+4. Extract the ZIP and install the APK on your Android device. Android may ask you to allow installation from your browser or file manager.
 
-1. Native Android chessboard and premium Honey's Gambit design.
-2. Complete chess rules, legal move validation, castling, en passant, promotion, check and checkmate.
+The debug APK is for testing. A signed release build and Play Store publication are separate steps.
+
+## Roadmap
+
+1. Improve gameplay presentation, board coordinates and move notation.
+2. Chess clocks and selectable time controls.
 3. Stockfish-powered AI opponents and difficulty settings.
-4. Chess clocks, game history, analysis and puzzles.
+4. Game replay, analysis and puzzles.
 5. Online accounts, friend challenges, matchmaking, ratings, tournaments and leaderboards.
 
-The current Android screen is an early visual and interaction prototype. Its board tap interaction is **not yet a complete chess rules engine**; full legal chess gameplay is the next required implementation step.
+This project is under active development. Features listed in the roadmap are not yet implemented.
