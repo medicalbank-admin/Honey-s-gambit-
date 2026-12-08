@@ -1105,8 +1105,16 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         onBackground = Ivory, onSurface = Ivory
     )) {
         Surface(Modifier.fillMaxSize(), color = Night) {
-            if (!authenticated) {
-                EmailAuthScreen(onAuthenticated = { authenticated = true })
+            if (!startupComplete) {
+                StartupAnimation(onFinished = { startupComplete = true })
+            } else if (!authenticated) {
+                EmailAuthScreen(onAuthenticated = { profileLoaded = false; authenticated = true })
+            } else if (!profileLoaded) {
+                Box(Modifier.fillMaxSize().background(Night), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = Gold)
+                }
+            } else if (playerProfile == null) {
+                ProfileCompletionScreen(onSaved = { playerProfile = it; profileLoaded = true })
             } else if (showMenu) {
                 HomeMenu(
                     onPlay = { computerMode = false; resetGame(); showMenu = false },
@@ -1118,8 +1126,11 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     notice = menuNotice,
                     onDismissNotice = { menuNotice = "" },
                     accountEmail = LoveMatchRepository.currentEmail.orEmpty(),
+                    profile = playerProfile!!,
                     onSignOut = {
                         LoveMatchRepository.signOut()
+                        playerProfile = null
+                        profileLoaded = false
                         authenticated = false
                         showMenu = true
                         showLoveMatch = false
