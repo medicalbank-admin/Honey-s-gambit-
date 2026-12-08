@@ -548,6 +548,11 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
         if (selected < 0) emptySet()
         else legalMoves.filter { it.from == squareAt(selected) }.map { it.to }.toSet()
     }
+    val lastMoveSquares = remember(room?.lastMove) {
+        room?.lastMove.orEmpty().split("-").mapNotNull {
+            runCatching { Square.valueOf(it.trim().uppercase()) }.getOrNull()
+        }.toSet()
+    }
 
     DisposableEffect(roomCode) {
         val listener = LoveMatchRepository.observeRoom(roomCode,
@@ -629,7 +634,12 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                         val square = squareAt(index)
                         val piece = board.getPiece(square)
                         val light = (row + col) % 2 == 0
-                        val squareColor = when { selected == index -> Color(0xFFD3B15E); light -> LightSquare; else -> DarkSquare }
+                        val squareColor = when {
+                            selected == index -> Color(0xFFE0BC69)
+                            square in lastMoveSquares -> if (light) Color(0xFFEBD89A) else Color(0xFFB9A16B)
+                            light -> Color(0xFFE9DFC9)
+                            else -> Color(0xFF806F5B)
+                        }
                         Box(Modifier.weight(1f).aspectRatio(1f).padding(0.5.dp).background(squareColor)
                             .clickable(enabled = !syncing && room?.isFull == true && !timeExpired && !board.isMated && !board.isDraw && !board.isStaleMate) {
                                 if (whiteTurn != (myColor == "WHITE")) return@clickable
@@ -664,9 +674,17 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                                     else selected = -1
                                 }
                             }, contentAlignment = Alignment.Center) {
-                            if (square in destinations) Box(Modifier.size(9.dp).background(Color(0xFF554A32), RoundedCornerShape(50)))
+                            if (square in destinations) {
+                                Box(Modifier.size(if (piece == Piece.NONE) 11.dp else 30.dp)
+                                    .border(2.dp, Color(0xFF4B4437).copy(alpha = .72f), RoundedCornerShape(50)))
+                            }
                             if (piece != Piece.NONE) Text(pieceGlyph(piece),
-                                color = if (piece.name.startsWith("WHITE")) Color.White else Color(0xFF24231F), fontSize = 29.sp)
+                                color = if (piece.name.startsWith("WHITE")) Color(0xFFFFF9EC) else Color(0xFF211E1A),
+                                fontSize = 31.sp, fontWeight = FontWeight.Bold,
+                                style = androidx.compose.ui.text.TextStyle(
+                                    shadow = Shadow(if (piece.name.startsWith("WHITE")) Color(0xFF3B3023) else Color(0xFFFFE5B1),
+                                        Offset(0f, 2f), 5f)
+                                ))
                         }
                     }
                 }
@@ -733,6 +751,11 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     val destinations = remember(positionVersion, selected) {
         if (selected < 0) emptySet()
         else legalMoves.filter { it.from == squareAt(selected) }.map { it.to }.toSet()
+    }
+    val lastMoveSquares = remember(lastMove) {
+        lastMove.split("–").mapNotNull {
+            runCatching { Square.valueOf(it.trim().uppercase()) }.getOrNull()
+        }.toSet()
     }
     val whiteTurn = chess.sideToMove.name == "WHITE"
     val gameOver = chess.isMated || chess.isStaleMate || chess.isDraw || flagFall
@@ -911,11 +934,13 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                                 val displayIndex = row * 8 + col
                                 val index = if (!flipped) displayIndex else (7 - row) * 8 + (7 - col)
                                 val piece = chess.getPiece(squareAt(index))
+                                val square = squareAt(index)
                                 val isLight = (row + col) % 2 == 0
                                 val squareColor = when {
-                                    selected == index -> Color(0xFFD3B15E)
-                                    isLight -> LightSquare
-                                    else -> DarkSquare
+                                    selected == index -> Color(0xFFE0BC69)
+                                    square in lastMoveSquares -> if (isLight) Color(0xFFEBD89A) else Color(0xFFB9A16B)
+                                    isLight -> Color(0xFFE9DFC9)
+                                    else -> Color(0xFF806F5B)
                                 }
                                 Box(
                                     Modifier.weight(1f).aspectRatio(1f).padding(0.5.dp)
@@ -950,15 +975,19 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (squareAt(index) in destinations) {
-                                        Box(
-                                            Modifier.size(10.dp).background(Color(0xFF554A32), RoundedCornerShape(50))
-                                        )
+                                        Box(Modifier.size(if (piece == Piece.NONE) 11.dp else 30.dp)
+                                            .border(2.dp, Color(0xFF4B4437).copy(alpha = .72f), RoundedCornerShape(50)))
                                     }
                                     if (piece != Piece.NONE) {
                                         Text(
                                             pieceGlyph(piece),
-                                            color = if (piece.name.startsWith("WHITE")) Color.White else Color(0xFF24231F),
-                                            fontSize = 29.sp
+                                            color = if (piece.name.startsWith("WHITE")) Color(0xFFFFF9EC) else Color(0xFF211E1A),
+                                            fontSize = 31.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            style = androidx.compose.ui.text.TextStyle(
+                                                shadow = Shadow(if (piece.name.startsWith("WHITE")) Color(0xFF3B3023) else Color(0xFFFFE5B1),
+                                                    Offset(0f, 2f), 5f)
+                                            )
                                         )
                                     }
                                 }
