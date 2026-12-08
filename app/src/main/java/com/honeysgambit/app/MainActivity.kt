@@ -127,7 +127,9 @@ private fun HomeMenu(
     onLearn: () -> Unit,
     onSettings: () -> Unit,
     notice: String,
-    onDismissNotice: () -> Unit
+    onDismissNotice: () -> Unit,
+    accountEmail: String,
+    onSignOut: () -> Unit
 ) {
     Column(
         Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
@@ -148,7 +150,12 @@ private fun HomeMenu(
                 Text("LOVE AT FIRST CHECKMATE", color = Gold, fontSize = 9.sp, letterSpacing = 2.1.sp)
             }
             Spacer(Modifier.weight(1f))
-            Text("♙", color = Gold.copy(alpha = .75f), fontSize = 28.sp)
+            Column(horizontalAlignment = Alignment.End) {
+                Text(accountEmail, color = Color(0xFFAAA69A), fontSize = 9.sp, maxLines = 1)
+                TextButton(onClick = onSignOut, contentPadding = PaddingValues(0.dp)) {
+                    Text("SIGN OUT", color = Gold, fontSize = 9.sp)
+                }
+            }
         }
         Spacer(Modifier.height(34.dp))
         Box(Modifier.fillMaxWidth().height(210.dp)
@@ -684,7 +691,15 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     onLearn = { menuNotice = "Guided lessons are coming in a future update." },
                     onSettings = { menuNotice = "Board and sound settings are coming soon." },
                     notice = menuNotice,
-                    onDismissNotice = { menuNotice = "" }
+                    onDismissNotice = { menuNotice = "" },
+                    accountEmail = LoveMatchRepository.currentEmail.orEmpty(),
+                    onSignOut = {
+                        LoveMatchRepository.signOut()
+                        authenticated = false
+                        showMenu = true
+                        showLoveMatch = false
+                        onlineRoomCode = ""
+                    }
                 )
             } else if (showLoveMatch) {
                 LoveMatchScreen(
