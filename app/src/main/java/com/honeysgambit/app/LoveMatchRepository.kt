@@ -19,6 +19,27 @@ object LoveMatchRepository {
     private val database by lazy { FirebaseDatabase.getInstance(DATABASE_URL).reference }
     private val auth by lazy { FirebaseAuth.getInstance() }
     val currentUid: String? get() = auth.currentUser?.uid
+    val currentEmail: String? get() = auth.currentUser?.email
+
+    fun signIn(email: String, password: String, onResult: (Result<Unit>) -> Unit) {
+        auth.signInWithEmailAndPassword(email.trim(), password)
+            .addOnSuccessListener { onResult(Result.success(Unit)) }
+            .addOnFailureListener { onResult(Result.failure(it)) }
+    }
+
+    fun register(email: String, password: String, onResult: (Result<Unit>) -> Unit) {
+        auth.createUserWithEmailAndPassword(email.trim(), password)
+            .addOnSuccessListener { result ->
+                result.user?.sendEmailVerification()
+                    ?.addOnSuccessListener { onResult(Result.success(Unit)) }
+                    ?.addOnFailureListener { onResult(Result.failure(it)) }
+                    ?: onResult(Result.failure(IllegalStateException("Account was created, but verification email could not be sent.")))
+            }
+            .addOnFailureListener { onResult(Result.failure(it)) }
+    }
+
+    fun signOut() { auth.signOut() }
+
     private const val CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
     data class Room(
@@ -37,17 +58,8 @@ object LoveMatchRepository {
 
     fun ensureSignedIn(onResult: (Result<String>) -> Unit) {
         val current = auth.currentUser
-        if (current != null) {
-            onResult(Result.success(current.uid))
-            return
-        }
-        auth.signInAnonymously()
-            .addOnSuccessListener { result ->
-                val uid = result.user?.uid
-                if (uid.isNullOrBlank()) onResult(Result.failure(IllegalStateException("Firebase returned no user ID.")))
-                else onResult(Result.success(uid))
-            }
-            .addOnFailureListener { onResult(Result.failure(it)) }
+        if (current != null) onResult(Result.success(current.uid))
+        else onResult(Result.failure(IllegalStateException("Please sign in with your email account first.")))
     }
 
     fun createRoom(timeMinutes: Int, hostColor: String, onResult: (Result<String>) -> Unit) {
