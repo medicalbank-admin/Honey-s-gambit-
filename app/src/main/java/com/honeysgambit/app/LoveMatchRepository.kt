@@ -147,16 +147,23 @@ object LoveMatchRepository {
             signedIn.onFailure { onResult(Result.failure(it)); return@ensureSignedIn }
             val uid = signedIn.getOrThrow()
             val roomRef = database.child("rooms").child(code)
+            var wasAlreadyJoined = false
             roomRef.child("guestUid").runTransaction(object : Transaction.Handler {
                 override fun doTransaction(currentData: MutableData): Transaction.Result {
+                    wasAlreadyJoined = false
                     val currentGuest = currentData.value as? String
                     if (!currentGuest.isNullOrBlank() && currentGuest != uid) return Transaction.abort()
+                    if (currentGuest == uid) {
+                        wasAlreadyJoined = true
+                        return Transaction.success(currentData)
+                    }
                     currentData.value = uid
                     return Transaction.success(currentData)
                 }
                 override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
                     when {
                         error != null -> onResult(Result.failure(error.toException()))
+                        committed && wasAlreadyJoined -> onResult(Result.success(code))
                         committed -> {
                             roomRef.child("status").setValue("ACTIVE")
                                 .addOnSuccessListener {
