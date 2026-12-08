@@ -1162,6 +1162,16 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     }
                 }
 
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PlayerIdentityCard("YOU · WHITE", playerProfile, Modifier.weight(1f))
+                    PlayerIdentityCard(
+                        if (computerMode) "COMPUTER · BLACK" else "LOCAL PLAYER 2",
+                        if (computerMode) LoveMatchRepository.PlayerProfile("Honey's Gambit AI", "Computer", "AI")
+                        else LoveMatchRepository.PlayerProfile("Player 2", "Local guest", "This device"),
+                        Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
                 Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
                     Text("THE ART OF THE GAME", color = Gold, fontSize = 9.sp, letterSpacing = 2.sp)
                     Text("Every move tells a story.", color = Ivory, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
