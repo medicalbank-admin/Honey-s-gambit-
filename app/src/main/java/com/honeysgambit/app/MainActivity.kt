@@ -181,6 +181,51 @@ class MainActivity : ComponentActivity() {
 
 
 @Composable
+private fun ProfileCompletionScreen(onSaved: (LoveMatchRepository.PlayerProfile) -> Unit) {
+    var name by remember { mutableStateOf("") }
+    var gender by remember { mutableStateOf("") }
+    var country by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24191B), Night, Color(0xFF0B0C0A))))
+        .verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center) {
+        Text("♛", color = Gold, fontSize = 54.sp)
+        Text("COMPLETE YOUR PLAYER PROFILE", color = Ivory, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text("Your name and country will appear beside your pieces during matches.", color = Color.LightGray, fontSize = 12.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(22.dp))
+        OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true)
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth()) {
+            OutlinedTextField(gender, {}, modifier = Modifier.fillMaxWidth(), readOnly = true, label = { Text("Gender") }, trailingIcon = { Text("▾", color = Gold) })
+            Box(Modifier.matchParentSize().clickable { expanded = true })
+            DropdownMenu(expanded, { expanded = false }) {
+                listOf("Male", "Female", "Prefer not to say").forEach { item ->
+                    DropdownMenuItem(text = { Text(item) }, onClick = { gender = item; expanded = false })
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(country, { country = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Country") }, singleLine = true)
+        Spacer(Modifier.height(18.dp))
+        Button(onClick = {
+            busy = true; error = ""
+            val profile = LoveMatchRepository.PlayerProfile(name.trim(), gender, country.trim())
+            LoveMatchRepository.saveProfile(profile) { result ->
+                busy = false
+                result.fold(onSuccess = { onSaved(profile) }, onFailure = { error = it.localizedMessage ?: "Could not save your profile." })
+            }
+        }, enabled = !busy && name.trim().length >= 2 && gender.isNotBlank() && country.trim().length >= 2,
+            modifier = Modifier.fillMaxWidth().height(54.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
+            Text(if (busy) "SAVING…" else "SAVE PROFILE", fontWeight = FontWeight.Bold)
+        }
+        if (error.isNotBlank()) Text(error, color = Color(0xFFFF9292), fontSize = 12.sp)
+    }
+}
+
+@Composable
 private fun HomeMenu(
     onPlay: () -> Unit,
     onLove: () -> Unit,
@@ -428,7 +473,7 @@ private fun LoveMatchScreen(initialInviteCode: String = "", onBack: () -> Unit, 
                     activeRoomCode = code
                     roomCode = code
                     currentUid = LoveMatchRepository.currentUid.orEmpty()
-                    roomStatus = "Private room created. Waiting for your wife to join."
+                    roomStatus = "Private room created. Waiting for another player to join."
                 },
                 onFailure = { error = it.message ?: "Could not create the room. Check Firebase rules and try again." }
             )
@@ -465,7 +510,7 @@ private fun LoveMatchScreen(initialInviteCode: String = "", onBack: () -> Unit, 
                         roomIsFull = room.isFull
                         roomStatus = when {
                             room.status == "ACTIVE" && room.isFull -> "Both players connected. The private room is ready."
-                            else -> "Room created. Waiting for your wife to join."
+                            else -> "Room created. Waiting for another player to join."
                         }
                     }
                 },
@@ -887,6 +932,11 @@ private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Mo
 private fun HoneyGambitApp(initialInviteCode: String = "") {
     val context = LocalContext.current
     var authenticated by remember { mutableStateOf(LoveMatchRepository.currentUid != null) }
+    var startupComplete by remember { mutableStateOf(false) }
+    var profileLoaded by remember { mutableStateOf(false) }
+    var playerProfile by remember { mutableStateOf<LoveMatchRepository.PlayerProfile?>(null) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(250); if (authenticated) { LoveMatchRepository.loadProfile { result -> playerProfile = result.getOrNull(); profileLoaded = true } } }
+    LaunchedEffect(authenticated) { if (authenticated && !profileLoaded) { LoveMatchRepository.loadProfile { result -> playerProfile = result.getOrNull(); profileLoaded = true } } }
     val chess = remember { Board() }
     var showMenu by remember { mutableStateOf(initialInviteCode.isBlank()) }
     var showLoveMatch by remember { mutableStateOf(initialInviteCode.isNotBlank()) }
