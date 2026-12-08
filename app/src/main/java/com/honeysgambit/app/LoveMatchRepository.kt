@@ -28,7 +28,9 @@ object LoveMatchRepository {
         val fen: String,
         val turn: String,
         val moveNumber: Long,
-        val status: String
+        val status: String,
+        val timeMinutes: Int,
+        val hostColor: String
     ) {
         val isFull: Boolean get() = guestUid.isNotBlank()
     }
@@ -48,15 +50,17 @@ object LoveMatchRepository {
             .addOnFailureListener { onResult(Result.failure(it)) }
     }
 
-    fun createRoom(onResult: (Result<String>) -> Unit) {
+    fun createRoom(timeMinutes: Int, hostColor: String, onResult: (Result<String>) -> Unit) {
+        require(timeMinutes in listOf(1, 3, 5, 10, 15, 30))
+        require(hostColor in listOf("WHITE", "BLACK", "RANDOM"))
         ensureSignedIn { signedIn ->
             signedIn.onFailure { onResult(Result.failure(it)); return@ensureSignedIn }
             val uid = signedIn.getOrThrow()
-            createUniqueRoom(uid, 0, onResult)
+            createUniqueRoom(uid, timeMinutes, hostColor, 0, onResult)
         }
     }
 
-    private fun createUniqueRoom(uid: String, attempt: Int, onResult: (Result<String>) -> Unit) {
+    private fun createUniqueRoom(uid: String, timeMinutes: Int, hostColor: String, attempt: Int, onResult: (Result<String>) -> Unit) {
         if (attempt >= 5) {
             onResult(Result.failure(IllegalStateException("Could not reserve a room code. Please try again.")))
             return
@@ -75,6 +79,12 @@ object LoveMatchRepository {
                 "lastMove" to ""
             ),
             "status" to "WAITING",
+            "settings" to mapOf(
+                "timeMinutes" to timeMinutes,
+                "hostColor" to if (hostColor == "RANDOM") {
+                    if (SecureRandom().nextBoolean()) "WHITE" else "BLACK"
+                } else hostColor
+            ),
             "createdAt" to System.currentTimeMillis()
         )
         roomRef.setValue(roomData)
@@ -161,7 +171,9 @@ object LoveMatchRepository {
                     turn = snapshot.child("position").child("turn").getValue(String::class.java)
                         ?: snapshot.child("turn").getValue(String::class.java).orEmpty(),
                     moveNumber = snapshot.child("position").child("moveNumber").getValue(Long::class.java) ?: 0L,
-                    status = snapshot.child("status").getValue(String::class.java).orEmpty()
+                    status = snapshot.child("status").getValue(String::class.java).orEmpty(),
+                    timeMinutes = snapshot.child("settings").child("timeMinutes").getValue(Int::class.java) ?: 5,
+                    hostColor = snapshot.child("settings").child("hostColor").getValue(String::class.java) ?: "WHITE"
                 )
                 onRoom(room)
             }
