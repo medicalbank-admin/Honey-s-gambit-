@@ -83,23 +83,17 @@ object LoveMatchRepository {
         ensureSignedIn { signedIn ->
             signedIn.onFailure { onResult(Result.failure(it)); return@ensureSignedIn }
             val uid = signedIn.getOrThrow()
-            database.child("users").child(uid).child("inviteCode").get()
-                .addOnSuccessListener { saved ->
-                    val existingCode = saved.getValue(String::class.java)
-                    if (!existingCode.isNullOrBlank()) {
-                        onResult(Result.success(existingCode))
-                    } else {
-                        createUniqueRoom(uid, timeMinutes, hostColor, 0) { created ->
-                            created.onSuccess { code ->
-                                database.child("users").child(uid).child("inviteCode").setValue(code)
-                                    .addOnSuccessListener { onResult(Result.success(code)) }
-                                    .addOnFailureListener { onResult(Result.failure(it)) }
-                            }
-                            created.onFailure { onResult(Result.failure(it)) }
-                        }
-                    }
+
+            // Every match receives a fresh room. A saved personal invitation code
+            // must never be mistaken for an active room that may have expired.
+            createUniqueRoom(uid, timeMinutes, hostColor, 0) { created ->
+                created.onFailure { onResult(Result.failure(it)) }
+                created.onSuccess { code ->
+                    database.child("users").child(uid).child("inviteCode").setValue(code)
+                        .addOnSuccessListener { onResult(Result.success(code)) }
+                        .addOnFailureListener { onResult(Result.failure(it)) }
                 }
-                .addOnFailureListener { onResult(Result.failure(it)) }
+            }
         }
     }
 
