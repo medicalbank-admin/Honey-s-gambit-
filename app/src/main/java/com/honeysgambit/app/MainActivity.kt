@@ -93,57 +93,96 @@ private fun playChessFeedback(context: Context, event: String) {
 
 @Composable
 private fun ChessPieceArt(piece: Piece, modifier: Modifier = Modifier) {
+    // A real polygon mesh is generated from 3D radial profiles, then lit and
+    // perspective-projected into the square. This replaces the old flat vector silhouettes.
+    data class V3(val x: Float, val y: Float, val z: Float)
+    data class Face(val a: V3, val b: V3, val c: V3, val depth: Float)
     val isWhite = piece.name.startsWith("WHITE")
-    val metal = if (isWhite) Color(0xFFFFEFD0) else Color(0xFF34312D)
-    val shadow = if (isWhite) Color(0xFF9B7950) else Color(0xFF090A0B)
-    val highlight = if (isWhite) Color(0xFFFFFFFF) else Color(0xFF9A8870)
-    val body = Brush.linearGradient(
-        if (isWhite) listOf(Color(0xFFFFFFFF), Color(0xFFE7D6B8), Color(0xFFB18C5C))
-        else listOf(Color(0xFF82725E), Color(0xFF37332E), Color(0xFF111214))
-    )
-    Canvas(modifier = modifier.padding(3.dp)) {
-        withTransform({ scale(size.width / 100f, size.height / 100f, Offset.Zero) }) {
-            // Layered pedestal gives each piece a sculpted, weighted appearance.
-            drawOval(shadow.copy(alpha = .45f), topLeft = Offset(13f, 82f), size = androidx.compose.ui.geometry.Size(74f, 13f))
-            drawRoundRect(body, Offset(17f, 78f), androidx.compose.ui.geometry.Size(66f, 10f), androidx.compose.ui.geometry.CornerRadius(5f))
-            drawRoundRect(Brush.verticalGradient(listOf(highlight.copy(alpha = .9f), metal, shadow)),
-                Offset(23f, 72f), androidx.compose.ui.geometry.Size(54f, 9f), androidx.compose.ui.geometry.CornerRadius(4f))
-            val silhouette = Path()
-            when {
-                piece.name.endsWith("PAWN") -> {
-                    drawCircle(body, 13f, Offset(50f, 24f))
-                    silhouette.apply { moveTo(43f, 37f); cubicTo(42f, 45f, 35f, 53f, 32f, 67f); lineTo(68f, 67f); cubicTo(65f, 53f, 58f, 45f, 57f, 37f); close() }
+    val base = if (isWhite) Color(0xFFF5E4C4) else Color(0xFF3B3530)
+    val dark = if (isWhite) Color(0xFF98734A) else Color(0xFF111214)
+    val profiles: List<Pair<Float, Float>> = when {
+        piece.name.endsWith("PAWN") -> listOf(.18f to 0f, .48f to .07f, .50f to .14f, .34f to .20f, .20f to .34f, .22f to .56f, .34f to .70f, .30f to .78f, .20f to .83f, .27f to .91f, .25f to 1.05f, .18f to 1.15f, .05f to 1.18f, 0f to 1.18f)
+        piece.name.endsWith("ROOK") -> listOf(.18f to 0f, .50f to .08f, .50f to .16f, .34f to .22f, .28f to .55f, .36f to .67f, .38f to .78f, .46f to .82f, .46f to .91f, .38f to .94f, .38f to 1.12f, .48f to 1.12f, .48f to 1.23f, .0f to 1.23f)
+        piece.name.endsWith("KNIGHT") -> listOf(.18f to 0f, .50f to .08f, .50f to .16f, .34f to .22f, .28f to .48f, .38f to .60f, .32f to .73f, .42f to .86f, .34f to 1.02f, .16f to 1.20f, .03f to 1.23f, 0f to 1.23f)
+        piece.name.endsWith("BISHOP") -> listOf(.18f to 0f, .50f to .08f, .50f to .16f, .34f to .22f, .25f to .52f, .35f to .68f, .32f to .83f, .24f to 1.00f, .12f to 1.17f, .02f to 1.28f, 0f to 1.28f)
+        piece.name.endsWith("QUEEN") -> listOf(.18f to 0f, .50f to .08f, .50f to .16f, .34f to .22f, .27f to .57f, .40f to .72f, .47f to .83f, .42f to .91f, .34f to 1.00f, .25f to 1.08f, .12f to 1.17f, .02f to 1.22f, 0f to 1.22f)
+        else -> listOf(.18f to 0f, .50f to .08f, .50f to .16f, .34f to .22f, .27f to .58f, .39f to .75f, .33f to .90f, .23f to 1.02f, .13f to 1.10f, .09f to 1.18f, .0f to 1.18f)
+    }
+    Canvas(modifier = modifier.padding(2.dp)) {
+        val segments = 48
+        val vertices = mutableListOf<List<V3>>()
+        profiles.forEachIndexed { ring, pair ->
+            val (radius, height) = pair
+            val points = (0 until segments).map { i ->
+                val angle = (i.toFloat() / segments) * (Math.PI * 2.0)
+                var r = radius
+                var y = height
+                // Distinct architectural crowns make the rook and queen recognisable in 3D.
+                if (piece.name.endsWith("ROOK") && ring >= profiles.size - 3) {
+                    val tooth = if ((i / 4) % 2 == 0) 1.12f else .88f
+                    r *= tooth
+                    if ((i / 4) % 2 == 0) y += .035f
                 }
-                piece.name.endsWith("ROOK") -> {
-                    silhouette.apply { moveTo(28f, 25f); lineTo(39f, 25f); lineTo(39f, 35f); lineTo(45f, 35f); lineTo(45f, 25f); lineTo(55f, 25f); lineTo(55f, 35f); lineTo(61f, 35f); lineTo(61f, 25f); lineTo(72f, 25f); lineTo(69f, 43f); lineTo(64f, 67f); lineTo(36f, 67f); lineTo(31f, 43f); close() }
+                if (piece.name.endsWith("QUEEN") && ring == profiles.size - 3) {
+                    r *= if (i % 8 == 0) 1.42f else .82f
                 }
-                piece.name.endsWith("KNIGHT") -> {
-                    silhouette.apply { moveTo(30f, 68f); lineTo(35f, 48f); cubicTo(26f, 38f, 31f, 23f, 47f, 18f); lineTo(43f, 33f); lineTo(56f, 27f); lineTo(68f, 37f); lineTo(63f, 48f); lineTo(70f, 68f); close() }
-                    drawCircle(shadow, 2.4f, Offset(53f, 37f))
-                }
-                piece.name.endsWith("BISHOP") -> {
-                    silhouette.apply { moveTo(50f, 12f); cubicTo(34f, 25f, 38f, 36f, 47f, 42f); lineTo(34f, 67f); lineTo(66f, 67f); lineTo(53f, 42f); cubicTo(68f, 32f, 64f, 22f, 50f, 12f); close() }
-                }
-                piece.name.endsWith("QUEEN") -> {
-                    silhouette.apply { moveTo(29f, 29f); lineTo(37f, 43f); lineTo(40f, 34f); lineTo(50f, 46f); lineTo(60f, 34f); lineTo(63f, 43f); lineTo(71f, 29f); lineTo(65f, 67f); lineTo(35f, 67f); close() }
-                    listOf(29f, 39f, 50f, 61f, 71f).forEachIndexed { i, x ->
-                        drawCircle(body, if (i == 2) 6f else 4.5f, Offset(x, if (i % 2 == 0) 25f else 34f))
-                    }
-                }
-                piece.name.endsWith("KING") -> {
-                    silhouette.apply { moveTo(38f, 31f); lineTo(62f, 31f); lineTo(58f, 44f); lineTo(67f, 67f); lineTo(33f, 67f); lineTo(42f, 44f); close() }
-                    drawRoundRect(body, Offset(46f, 8f), androidx.compose.ui.geometry.Size(8f, 28f), androidx.compose.ui.geometry.CornerRadius(3f))
-                    drawRoundRect(body, Offset(36f, 17f), androidx.compose.ui.geometry.Size(28f, 8f), androidx.compose.ui.geometry.CornerRadius(3f))
-                }
+                V3((kotlin.math.cos(angle) * r).toFloat(), y, (kotlin.math.sin(angle) * r).toFloat())
             }
-            drawPath(silhouette, body)
-            // Fine metallic edge and central highlight.
-            drawLine(highlight.copy(alpha = .8f), Offset(39f, 47f), Offset(34f, 64f), 2f)
-            drawLine(shadow.copy(alpha = .45f), Offset(65f, 48f), Offset(69f, 65f), 2f)
-            if (piece.name.endsWith("BISHOP")) drawLine(shadow.copy(alpha = .7f), Offset(45f, 23f), Offset(56f, 34f), 2.5f)
-            if (piece.name.endsWith("ROOK")) drawLine(highlight.copy(alpha = .6f), Offset(35f, 40f), Offset(65f, 40f), 2f)
-            if (piece.name.endsWith("QUEEN")) drawLine(highlight.copy(alpha = .6f), Offset(39f, 51f), Offset(61f, 51f), 2f)
-            if (piece.name.endsWith("KING")) drawLine(highlight.copy(alpha = .65f), Offset(50f, 43f), Offset(50f, 62f), 2f)
+            vertices.add(points)
+        }
+        val faces = mutableListOf<Face>()
+        for (r in 0 until vertices.size - 1) {
+            for (i in 0 until segments) {
+                val a = vertices[r][i]
+                val b = vertices[r][(i + 1) % segments]
+                val c = vertices[r + 1][(i + 1) % segments]
+                val d = vertices[r + 1][i]
+                faces.add(Face(a, b, c, (a.z + b.z + c.z) / 3f))
+                faces.add(Face(a, c, d, (a.z + c.z + d.z) / 3f))
+            }
+        }
+        val angle = -.42f
+        val ca = kotlin.math.cos(angle)
+        val sa = kotlin.math.sin(angle)
+        val scale = size.minDimension * 3.15f
+        fun project(v: V3): Offset {
+            val rx = v.x * ca - v.z * sa
+            val rz = v.x * sa + v.z * ca
+            val perspective = 4.0f / (4.0f + rz)
+            return Offset(size.width / 2f + rx * scale * perspective,
+                size.height * .88f - (v.y - .58f) * scale * perspective)
+        }
+        faces.sortedBy { it.depth }.forEach { face ->
+            val ux = face.b.x - face.a.x; val uy = face.b.y - face.a.y; val uz = face.b.z - face.a.z
+            val vx = face.c.x - face.a.x; val vy = face.c.y - face.a.y; val vz = face.c.z - face.a.z
+            val nx = uy * vz - uz * vy
+            val ny = uz * vx - ux * vz
+            val nz = ux * vy - uy * vx
+            val length = kotlin.math.sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(.0001f)
+            val light = ((nx * -.45f + ny * .78f + nz * -.42f) / length).coerceIn(-1f, 1f)
+            val factor = (.48f + (light + 1f) * .31f).coerceIn(.35f, 1f)
+            val faceColor = Color(
+                (base.red * factor).coerceIn(0f, 1f),
+                (base.green * factor).coerceIn(0f, 1f),
+                (base.blue * factor).coerceIn(0f, 1f),
+                1f
+            )
+            val path = Path().apply {
+                moveTo(project(face.a).x, project(face.a).y)
+                lineTo(project(face.b).x, project(face.b).y)
+                lineTo(project(face.c).x, project(face.c).y)
+                close()
+            }
+            drawPath(path, faceColor)
+        }
+        // Small metallic finial details above the main 3D body.
+        if (piece.name.endsWith("KING")) {
+            val cx = size.width / 2f
+            drawLine(base.copy(alpha = .96f), Offset(cx, size.height * .06f), Offset(cx, size.height * .25f), size.minDimension * .085f)
+            drawLine(base.copy(alpha = .96f), Offset(cx - size.width * .09f, size.height * .12f), Offset(cx + size.width * .09f, size.height * .12f), size.minDimension * .075f)
+        }
+        if (piece.name.endsWith("BISHOP")) {
+            drawLine(dark.copy(alpha = .72f), Offset(size.width * .48f, size.height * .20f), Offset(size.width * .57f, size.height * .32f), size.minDimension * .045f)
         }
     }
 }
