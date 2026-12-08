@@ -6,6 +6,7 @@ import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.MutableData
 import com.google.firebase.database.Transaction
+import com.google.firebase.database.ServerValue
 import com.google.firebase.database.ValueEventListener
 import java.security.SecureRandom
 
@@ -18,6 +19,17 @@ object LoveMatchRepository {
         "https://honey-s-gambit-default-rtdb.asia-southeast1.firebasedatabase.app/"
     private val database by lazy { FirebaseDatabase.getInstance(DATABASE_URL).reference }
     private val auth by lazy { FirebaseAuth.getInstance() }
+    @Volatile private var serverTimeOffset = 0L
+    @Volatile private var clockSyncStarted = false
+    fun currentServerTimeMillis(): Long = System.currentTimeMillis() + serverTimeOffset
+    fun startClockSync() {
+        if (clockSyncStarted) return
+        clockSyncStarted = true
+        database.child(".info/serverTimeOffset").addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) { serverTimeOffset = snapshot.getValue(Long::class.java) ?: 0L }
+            override fun onCancelled(error: DatabaseError) { }
+        })
+    }
     val currentUid: String? get() = auth.currentUser?.uid
     val currentEmail: String? get() = auth.currentUser?.email
 
