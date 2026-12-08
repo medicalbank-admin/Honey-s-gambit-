@@ -1,6 +1,14 @@
 package com.honeysgambit.app
 
 import android.os.Bundle
+import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -42,6 +50,36 @@ private fun squareAt(index: Int): Square {
 }
 
 private fun clockLabel(seconds: Int): String = "%02d:%02d".format(seconds / 60, seconds % 60)
+
+private fun playChessFeedback(context: Context, event: String) {
+    val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 75)
+    when (event) {
+        "check" -> tone.startTone(ToneGenerator.TONE_PROP_BEEP, 180)
+        "checkmate" -> tone.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 700)
+        "capture" -> tone.startTone(ToneGenerator.TONE_PROP_NACK, 130)
+        else -> tone.startTone(ToneGenerator.TONE_PROP_ACK, 90)
+    }
+    val vibrator = if (Build.VERSION.SDK_INT >= 31) {
+        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }
+    if (vibrator?.hasVibrator() == true) {
+        val pattern = when (event) {
+            "checkmate" -> longArrayOf(0, 180, 90, 260, 90, 420)
+            "check" -> longArrayOf(0, 110, 70, 110)
+            "capture" -> longArrayOf(0, 80)
+            else -> longArrayOf(0, 35)
+        }
+        if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
+        else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(pattern, -1)
+        }
+    }
+    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tone.release() }, 900)
+}
 
 private fun pieceGlyph(piece: Piece): String = when (piece.name) {
     "WHITE_KING" -> "♔"
@@ -160,6 +198,8 @@ private fun HomeMenu(
 @Composable
 private fun LoveMatchScreen(onBack: () -> Unit, onStartMatch: (String) -> Unit) {
     var roomCode by remember { mutableStateOf("") }
+    var selectedMinutes by remember { mutableIntStateOf(5) }
+    var selectedHostColor by remember { mutableStateOf("WHITE") }
     var activeRoomCode by remember { mutableStateOf("") }
     var currentUid by remember { mutableStateOf("") }
     var roomStatus by remember { mutableStateOf("Create a room or enter an invitation code.") }
@@ -170,7 +210,7 @@ private fun LoveMatchScreen(onBack: () -> Unit, onStartMatch: (String) -> Unit) 
     fun createRoom() {
         busy = true
         error = ""
-        LoveMatchRepository.createRoom { result ->
+        LoveMatchRepository.createRoom(selectedMinutes, selectedHostColor) { result ->
             busy = false
             result.fold(
                 onSuccess = { code ->
@@ -244,7 +284,32 @@ private fun LoveMatchScreen(onBack: () -> Unit, onStartMatch: (String) -> Unit) 
             .border(1.dp, Gold.copy(alpha = .3f), RoundedCornerShape(18.dp)).padding(18.dp)) {
             Text("CREATE A PRIVATE ROOM", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Spacer(Modifier.height(8.dp))
-            Text("Create a unique invitation code and share it privately with your wife.", color = Ivory, fontSize = 13.sp)
+            Text("Create a private invitation and choose the match settings.", color = Ivory, fontSize = 13.sp)
+            Spacer(Modifier.height(14.dp))
+            Text("TIME PER PLAYER", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(7.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf(1, 3, 5, 10, 15, 30).forEach { minutes ->
+                    val chosen = selectedMinutes == minutes
+                    TextButton(onClick = { selectedMinutes = minutes }, modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(vertical = 4.dp, horizontal = 0.dp)) {
+                        Text("\${minutes}m", color = if (chosen) Gold else Ivory,
+                            fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal)
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text("YOUR COLOUR", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("WHITE" to "White", "BLACK" to "Black", "RANDOM" to "Random").forEach { (value, label) ->
+                    val chosen = selectedHostColor == value
+                    OutlinedButton(onClick = { selectedHostColor = value }, modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                        border = BorderStroke(1.dp, if (chosen) Gold else Color.Gray)) {
+                        Text(label, color = if (chosen) Gold else Ivory, fontSize = 11.sp)
+                    }
+                }
+            }
             Spacer(Modifier.height(14.dp))
             Button(onClick = { createRoom() }, enabled = !busy && activeRoomCode.isBlank(),
                 modifier = Modifier.fillMaxWidth().height(50.dp),
@@ -310,7 +375,9 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
     var lastSeenMove by remember { mutableLongStateOf(-1L) }
     val uid = LoveMatchRepository.currentUid.orEmpty()
     val isHost = room?.hostUid == uid
-    val myColor = if (isHost) "WHITE" else "BLACK"
+    val hostColor = room?.hostColor ?: "WHITE"
+    val myColor = if (isHost) hostColor else if (hostColor == "WHITE") "BLACK" else "WHITE"
+    val context = LocalContext.current
     val whiteTurn = board.sideToMove.name == "WHITE"
     val legalMoves = remember(positionVersion) { board.legalMoves() }
     val destinations = remember(positionVersion, selected) {
@@ -346,8 +413,10 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
             Text("ROOM $roomCode", color = Gold, fontSize = 11.sp, letterSpacing = 1.3.sp)
         }
         Text("PLAY WITH MY LOVE", color = Ivory, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-        Text(if (myColor == "WHITE") "You are White · your wife is Black" else "You are Black · your wife is White",
+        Text(if (myColor == "WHITE") "You are White · your partner is Black" else "You are Black · your partner is White",
             color = Color(0xFFCEB9B5), fontSize = 11.sp)
+        Text("${room?.timeMinutes ?: 5} minutes per player · Host selected ${hostColor.lowercase().replaceFirstChar { it.uppercase() }}",
+            color = Gold, fontSize = 10.sp)
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(10.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (whiteTurn) "♔" else "♚", color = Gold, fontSize = 24.sp)
@@ -382,6 +451,7 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                                 } else {
                                     val move = legalMoves.firstOrNull { it.from == squareAt(selected) && it.to == square }
                                     if (move != null) {
+                                        val wasCapture = board.getPiece(move.to) != Piece.NONE
                                         val before = board.fen
                                         try {
                                             board.doMove(move)
@@ -392,6 +462,15 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                                             val moveLabel = "${move.from.toString().lowercase()}-${move.to.toString().lowercase()}"
                                             LoveMatchRepository.publishPosition(roomCode, board.fen, next, moveLabel) { result ->
                                                 syncing = false
+                                                result.onSuccess {
+                                                    val event = when {
+                                                        board.isMated -> "checkmate"
+                                                        board.isKingAttacked -> "check"
+                                                        wasCapture -> "capture"
+                                                        else -> "move"
+                                                    }
+                                                    playChessFeedback(context, event)
+                                                }
                                                 result.onFailure {
                                                     board.loadFromFen(before)
                                                     positionVersion++
