@@ -2,39 +2,27 @@
 
 **Love at first checkmate.**
 
-A premium, responsive chess experience built with React, TypeScript, Vite, and chess.js.
+Honey's Gambit is an **Android application**, built natively with Kotlin and Jetpack Compose. It is not a website.
 
-## Run locally
+## Android project
 
-```bash
-npm install
-npm run dev
-```
+- Application ID: `com.honeysgambit.app`
+- Minimum Android: API 24 (Android 7.0)
+- UI: Jetpack Compose + Material 3
+- Build system: Gradle / Android Gradle Plugin
 
-## Production build
+## Build
 
-```bash
-npm run build
-npm run preview
-```
+Open this repository in Android Studio, allow Gradle sync, then choose **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
 
-## Available now
+GitHub Actions checks the Android debug build on every push to `main`.
 
-- Luxury dark-and-champagne chess-room interface
-- Responsive desktop and mobile layouts
-- Legal chess moves powered by chess.js
-- Click-to-select board interaction
-- Move history, undo, board flip, and new game
-- Check, checkmate, stalemate, and draw detection
-- Game preferences and mobile navigation
+## Product roadmap
 
-## Planned next
+1. Native Android chessboard and premium Honey's Gambit design.
+2. Complete chess rules, legal move validation, castling, en passant, promotion, check and checkmate.
+3. Stockfish-powered AI opponents and difficulty settings.
+4. Chess clocks, game history, analysis and puzzles.
+5. Online accounts, friend challenges, matchmaking, ratings, tournaments and leaderboards.
 
-- Stockfish-powered computer opponents
-- Real chess clocks and time controls
-- Online multiplayer, matchmaking, and friend challenges
-- Player accounts, ratings, statistics, and game archive
-- Opening explorer, analysis board, and move annotations
-- Daily puzzles, lessons, tournaments, and leaderboards
-
-The current version is a local two-player foundation. Features in the planned section are not active yet.
+The current Android screen is an early visual and interaction prototype. Its board tap interaction is **not yet a complete chess rules engine**; full legal chess gameplay is the next required implementation step.
