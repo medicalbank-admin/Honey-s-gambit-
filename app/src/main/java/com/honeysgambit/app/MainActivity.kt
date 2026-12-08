@@ -503,7 +503,6 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                                 } else {
                                     val move = legalMoves.firstOrNull { it.from == squareAt(selected) && it.to == square }
                                     if (move != null) {
-                                        val wasCapture = board.getPiece(move.to) != Piece.NONE
                                         val before = board.fen
                                         try {
                                             board.doMove(move)
