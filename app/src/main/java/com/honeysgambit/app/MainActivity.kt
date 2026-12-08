@@ -17,6 +17,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -65,9 +68,108 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+
+@Composable
+private fun HomeMenu(
+    onPlay: () -> Unit,
+    onComputer: () -> Unit,
+    onPuzzles: () -> Unit,
+    onLearn: () -> Unit,
+    onSettings: () -> Unit,
+    notice: String,
+    onDismissNotice: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+            .background(Brush.verticalGradient(listOf(Color(0xFF171811), Night, Color(0xFF0B0C0A)))
+            .padding(horizontal = 22.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(46.dp).border(1.dp, Gold.copy(alpha = .8f), RoundedCornerShape(50))
+                .background(Brush.radialGradient(listOf(Color(0xFF51432B), Panel)), RoundedCornerShape(50)),
+                contentAlignment = Alignment.Center) {
+                Text("♛", color = Gold, fontSize = 30.sp,
+                    style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Color(0xFFFFE3A1), Offset(0f, 3f), 9f)))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text("HONEY'S GAMBIT", color = Ivory, fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
+                Text("LOVE AT FIRST CHECKMATE", color = Gold, fontSize = 9.sp, letterSpacing = 2.1.sp)
+            }
+            Spacer(Modifier.weight(1f))
+            Text("♙", color = Gold.copy(alpha = .75f), fontSize = 28.sp)
+        }
+        Spacer(Modifier.height(34.dp))
+        Box(Modifier.fillMaxWidth().height(210.dp)
+            .background(Brush.verticalGradient(listOf(Color(0xFF29271F), Color(0xFF151610))), RoundedCornerShape(22.dp))
+            .border(1.dp, Gold.copy(alpha = .38f), RoundedCornerShape(22.dp)),
+            contentAlignment = Alignment.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Text("♜", color = Color(0xFF171713), fontSize = 82.sp,
+                    style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Color(0xFF000000), Offset(0f, 8f), 14f)))
+                Spacer(Modifier.width(22.dp))
+                Text("♕", color = Color(0xFFFFE8B5), fontSize = 112.sp,
+                    style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Color(0xFFD0A34E), Offset(0f, 7f), 18f)))
+                Spacer(Modifier.width(22.dp))
+                Text("♚", color = Color(0xFF171713), fontSize = 82.sp,
+                    style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Color(0xFF000000), Offset(0f, 8f), 14f)))
+            }
+            Text("EST. IN STRATEGY · UNITED BY PASSION", color = Gold.copy(alpha = .8f),
+                fontSize = 8.sp, letterSpacing = 1.6.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 15.dp))
+        }
+        Spacer(Modifier.height(27.dp))
+        Text("Make your next move.", color = Ivory, fontSize = 29.sp, fontWeight = FontWeight.SemiBold)
+        Text("A timeless game, made personal.", color = Color(0xFFAAA69A), fontSize = 13.sp)
+        Spacer(Modifier.height(25.dp))
+        Button(onClick = onPlay, modifier = Modifier.fillMaxWidth().height(58.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
+            Text("PLAY CHESS", fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        }
+        Spacer(Modifier.height(11.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MenuTile("♟", "PLAY COMPUTER", "Challenge an engine", Modifier.weight(1f), onComputer)
+            MenuTile("✦", "PUZZLES", "Sharpen your vision", Modifier.weight(1f), onPuzzles)
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MenuTile("♘", "LEARN", "Openings & lessons", Modifier.weight(1f), onLearn)
+            MenuTile("⚙", "SETTINGS", "Board & preferences", Modifier.weight(1f), onSettings)
+        }
+        Spacer(Modifier.weight(1f))
+        Text("HONEY'S GAMBIT  ·  VERSION 1.4.1", color = Color(0xFF77756B), fontSize = 9.sp, letterSpacing = 1.2.sp)
+    }
+    if (notice.isNotBlank()) {
+        AlertDialog(onDismissRequest = onDismissNotice,
+            confirmButton = { TextButton(onClick = onDismissNotice) { Text("GOT IT", color = Gold) } },
+            title = { Text("COMING SOON", color = Gold) },
+            text = { Text(notice, color = Ivory) },
+            containerColor = Panel)
+    }
+}
+
+@Composable
+private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.height(104.dp).background(Panel, RoundedCornerShape(14.dp))
+        .border(1.dp, Gold.copy(alpha = .22f), RoundedCornerShape(14.dp))
+        .clickable(onClick = onClick).padding(12.dp),
+        verticalArrangement = Arrangement.Center) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(icon, color = Gold, fontSize = 20.sp)
+            Spacer(Modifier.width(7.dp))
+            Text(title, color = Ivory, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = .7.sp)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(subtitle, color = Color(0xFFAAA69A), fontSize = 9.sp)
+    }
+}
+
 @Composable
 private fun HoneyGambitApp() {
     val chess = remember { Board() }
+    var showMenu by remember { mutableStateOf(true) }
+    var menuNotice by remember { mutableStateOf(\"\") }
     var positionVersion by remember { mutableIntStateOf(0) }
     var selected by remember { mutableIntStateOf(-1) }
     var flipped by remember { mutableStateOf(false) }
@@ -163,7 +265,17 @@ private fun HoneyGambitApp() {
         onBackground = Ivory, onSurface = Ivory
     )) {
         Surface(Modifier.fillMaxSize(), color = Night) {
-            Column(
+            if (showMenu) {
+                HomeMenu(
+                    onPlay = { showMenu = false },
+                    onComputer = { menuNotice = \"Computer opponents are being prepared for a future update.\" },
+                    onPuzzles = { menuNotice = \"Chess puzzles are coming in a future update.\" },
+                    onLearn = { menuNotice = \"Guided lessons are coming in a future update.\" },
+                    onSettings = { menuNotice = \"Board and sound settings are coming soon.\" },
+                    notice = menuNotice,
+                    onDismissNotice = { menuNotice = \"\" }
+                )
+            } else Column(
                 modifier = Modifier.fillMaxSize().statusBarsPadding()
                     .navigationBarsPadding().padding(horizontal = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -181,6 +293,7 @@ private fun HoneyGambitApp() {
                         Text("HONEY'S GAMBIT", color = Ivory, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                         Text("LOVE AT FIRST CHECKMATE", color = Gold, fontSize = 8.sp, letterSpacing = 2.sp)
                     }
+                    TextButton(onClick = { showMenu = true }) { Text(\"MENU\", color = Gold, fontSize = 10.sp, letterSpacing = 1.sp) }
                     IconButton(onClick = { resetGame() }) {
                         Icon(Icons.Default.Refresh, "New game", tint = Gold)
                     }
