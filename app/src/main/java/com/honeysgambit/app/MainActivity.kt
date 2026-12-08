@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -86,6 +89,63 @@ private fun playChessFeedback(context: Context, event: String) {
         }
     }
     android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tone.release() }, 900)
+}
+
+@Composable
+private fun ChessPieceArt(piece: Piece, modifier: Modifier = Modifier) {
+    val isWhite = piece.name.startsWith("WHITE")
+    val metal = if (isWhite) Color(0xFFFFEFD0) else Color(0xFF34312D)
+    val shadow = if (isWhite) Color(0xFF9B7950) else Color(0xFF090A0B)
+    val highlight = if (isWhite) Color(0xFFFFFFFF) else Color(0xFF9A8870)
+    val body = Brush.linearGradient(
+        if (isWhite) listOf(Color(0xFFFFFFFF), Color(0xFFE7D6B8), Color(0xFFB18C5C))
+        else listOf(Color(0xFF82725E), Color(0xFF37332E), Color(0xFF111214))
+    )
+    Canvas(modifier = modifier.padding(3.dp)) {
+        withTransform({ scale(size.width / 100f, size.height / 100f, Offset.Zero) }) {
+            // Layered pedestal gives each piece a sculpted, weighted appearance.
+            drawOval(shadow.copy(alpha = .45f), topLeft = Offset(13f, 82f), size = androidx.compose.ui.geometry.Size(74f, 13f))
+            drawRoundRect(body, Offset(17f, 78f), androidx.compose.ui.geometry.Size(66f, 10f), androidx.compose.ui.geometry.CornerRadius(5f))
+            drawRoundRect(Brush.verticalGradient(listOf(highlight.copy(alpha = .9f), metal, shadow)),
+                Offset(23f, 72f), androidx.compose.ui.geometry.Size(54f, 9f), androidx.compose.ui.geometry.CornerRadius(4f))
+            val silhouette = Path()
+            when {
+                piece.name.endsWith("PAWN") -> {
+                    drawCircle(body, 13f, Offset(50f, 24f))
+                    silhouette.apply { moveTo(43f, 37f); cubicTo(42f, 45f, 35f, 53f, 32f, 67f); lineTo(68f, 67f); cubicTo(65f, 53f, 58f, 45f, 57f, 37f); close() }
+                }
+                piece.name.endsWith("ROOK") -> {
+                    silhouette.apply { moveTo(28f, 25f); lineTo(39f, 25f); lineTo(39f, 35f); lineTo(45f, 35f); lineTo(45f, 25f); lineTo(55f, 25f); lineTo(55f, 35f); lineTo(61f, 35f); lineTo(61f, 25f); lineTo(72f, 25f); lineTo(69f, 43f); lineTo(64f, 67f); lineTo(36f, 67f); lineTo(31f, 43f); close() }
+                }
+                piece.name.endsWith("KNIGHT") -> {
+                    silhouette.apply { moveTo(30f, 68f); lineTo(35f, 48f); cubicTo(26f, 38f, 31f, 23f, 47f, 18f); lineTo(43f, 33f); lineTo(56f, 27f); lineTo(68f, 37f); lineTo(63f, 48f); lineTo(70f, 68f); close() }
+                    drawCircle(shadow, 2.4f, Offset(53f, 37f))
+                }
+                piece.name.endsWith("BISHOP") -> {
+                    silhouette.apply { moveTo(50f, 12f); cubicTo(34f, 25f, 38f, 36f, 47f, 42f); lineTo(34f, 67f); lineTo(66f, 67f); lineTo(53f, 42f); cubicTo(68f, 32f, 64f, 22f, 50f, 12f); close() }
+                }
+                piece.name.endsWith("QUEEN") -> {
+                    silhouette.apply { moveTo(29f, 29f); lineTo(37f, 43f); lineTo(40f, 34f); lineTo(50f, 46f); lineTo(60f, 34f); lineTo(63f, 43f); lineTo(71f, 29f); lineTo(65f, 67f); lineTo(35f, 67f); close() }
+                    listOf(29f, 39f, 50f, 61f, 71f).forEachIndexed { i, x ->
+                        drawCircle(body, if (i == 2) 6f else 4.5f, Offset(x, if (i % 2 == 0) 25f else 34f))
+                    }
+                }
+                piece.name.endsWith("KING") -> {
+                    silhouette.apply { moveTo(38f, 31f); lineTo(62f, 31f); lineTo(58f, 44f); lineTo(67f, 67f); lineTo(33f, 67f); lineTo(42f, 44f); close() }
+                    drawRoundRect(body, Offset(46f, 8f), androidx.compose.ui.geometry.Size(8f, 28f), androidx.compose.ui.geometry.CornerRadius(3f))
+                    drawRoundRect(body, Offset(36f, 17f), androidx.compose.ui.geometry.Size(28f, 8f), androidx.compose.ui.geometry.CornerRadius(3f))
+                }
+            }
+            drawPath(silhouette, body)
+            // Fine metallic edge and central highlight.
+            drawLine(highlight.copy(alpha = .8f), Offset(39f, 47f), Offset(34f, 64f), 2f)
+            drawLine(shadow.copy(alpha = .45f), Offset(65f, 48f), Offset(69f, 65f), 2f)
+            if (piece.name.endsWith("BISHOP")) drawLine(shadow.copy(alpha = .7f), Offset(45f, 23f), Offset(56f, 34f), 2.5f)
+            if (piece.name.endsWith("ROOK")) drawLine(highlight.copy(alpha = .6f), Offset(35f, 40f), Offset(65f, 40f), 2f)
+            if (piece.name.endsWith("QUEEN")) drawLine(highlight.copy(alpha = .6f), Offset(39f, 51f), Offset(61f, 51f), 2f)
+            if (piece.name.endsWith("KING")) drawLine(highlight.copy(alpha = .65f), Offset(50f, 43f), Offset(50f, 62f), 2f)
+        }
+    }
 }
 
 private fun pieceGlyph(piece: Piece): String = when (piece.name) {
@@ -716,13 +776,7 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                                 Box(Modifier.size(if (piece == Piece.NONE) 11.dp else 30.dp)
                                     .border(2.dp, Color(0xFF4B4437).copy(alpha = .72f), RoundedCornerShape(50)))
                             }
-                            if (piece != Piece.NONE) Text(pieceGlyph(piece),
-                                color = if (piece.name.startsWith("WHITE")) Color(0xFFFFF9EC) else Color(0xFF211E1A),
-                                fontSize = 31.sp, fontWeight = FontWeight.Bold,
-                                style = androidx.compose.ui.text.TextStyle(
-                                    shadow = Shadow(if (piece.name.startsWith("WHITE")) Color(0xFF3B3023) else Color(0xFFFFE5B1),
-                                        Offset(0f, 2f), 5f)
-                                ))
+                            if (piece != Piece.NONE) ChessPieceArt(piece, Modifier.fillMaxSize())
                         }
                     }
                 }
@@ -1057,18 +1111,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                                         Box(Modifier.size(if (piece == Piece.NONE) 11.dp else 30.dp)
                                             .border(2.dp, Color(0xFF4B4437).copy(alpha = .72f), RoundedCornerShape(50)))
                                     }
-                                    if (piece != Piece.NONE) {
-                                        Text(
-                                            pieceGlyph(piece),
-                                            color = if (piece.name.startsWith("WHITE")) Color(0xFFFFF9EC) else Color(0xFF211E1A),
-                                            fontSize = 31.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            style = androidx.compose.ui.text.TextStyle(
-                                                shadow = Shadow(if (piece.name.startsWith("WHITE")) Color(0xFF3B3023) else Color(0xFFFFE5B1),
-                                                    Offset(0f, 2f), 5f)
-                                            )
-                                        )
-                                    }
+                                    if (piece != Piece.NONE) ChessPieceArt(piece, Modifier.fillMaxSize())
                                 }
                             }
                         }
