@@ -16,7 +16,7 @@ android {
         versionName = "1.5.0"
     }
 
-    val releaseStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")
+    val releaseStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
     signingConfigs {
         create("release") {
             if (releaseStoreFile != null) {
