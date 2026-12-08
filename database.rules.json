@@ -4,23 +4,21 @@
     ".write": false,
     "rooms": {
       "$code": {
-        ".read": "auth != null && (!data.exists() || data.child('hostUid').val() === auth.uid || data.child('guestUid').val() === auth.uid)",
-        ".write": "!data.exists() && auth != null && newData.child('hostUid').val() === auth.uid && newData.child('guestUid').val() === '' && newData.child('status').val() === 'WAITING' && newData.child('fen').isString()",
+        ".read": "auth != null && (!data.exists() || data.child('guestUid').val() === '' || data.child('hostUid').val() === auth.uid || data.child('guestUid').val() === auth.uid)",
+        ".write": "!data.exists() && auth != null && newData.child('hostUid').val() === auth.uid && newData.child('guestUid').val() === '' && newData.child('status').val() === 'WAITING' && newData.child('position').child('fen').isString()",
         "guestUid": {
-          ".read": "auth != null",
           ".write": "auth != null && data.val() === '' && newData.val() === auth.uid && data.parent().child('hostUid').val() !== auth.uid"
         },
         "status": {
           ".write": "auth != null && newData.val() === 'ACTIVE' && data.parent().child('guestUid').val() === auth.uid"
         },
-        "fen": {
-          ".write": false
-        },
-        "turn": {
-          ".write": false
-        },
-        "createdAt": {
-          ".write": false
+        "position": {
+          ".write": "auth != null && ((data.child('turn').val() === 'WHITE' && data.parent().child('hostUid').val() === auth.uid) || (data.child('turn').val() === 'BLACK' && data.parent().child('guestUid').val() === auth.uid)) && newData.child('turn').val() !== data.child('turn').val() && newData.child('fen').isString() && newData.child('moveNumber').isNumber()",
+          ".validate": "newData.hasChildren(['fen', 'turn', 'moveNumber', 'lastMove'])",
+          "fen": { ".validate": "newData.isString()" },
+          "turn": { ".validate": "newData.val() === 'WHITE' || newData.val() === 'BLACK'" },
+          "moveNumber": { ".validate": "newData.isNumber() && newData.val() === data.val() + 1" },
+          "lastMove": { ".validate": "newData.isString()" }
         },
         "$other": {
           ".write": false
