@@ -1,0 +1,33 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && (data.child('hostUid').val() === auth.uid || data.child('guestUid').val() === auth.uid)",
+        ".write": "!data.exists() && auth != null && newData.child('hostUid').val() === auth.uid",
+        "guestUid": {
+          ".write": "auth != null && data.parent().child('guestUid').val() === '' && newData.val() === auth.uid && data.parent().child('hostUid').val() !== auth.uid"
+        },
+        "status": {
+          ".write": "auth != null && (data.parent().child('hostUid').val() === auth.uid || data.parent().child('guestUid').val() === auth.uid)"
+        },
+        "fen": {
+          ".write": "auth != null && (data.parent().child('hostUid').val() === auth.uid || data.parent().child('guestUid').val() === auth.uid)"
+        },
+        "turn": {
+          ".write": "auth != null && (data.parent().child('hostUid').val() === auth.uid || data.parent().child('guestUid').val() === auth.uid)"
+        },
+        "lastMove": {
+          ".write": "auth != null && (data.parent().child('hostUid').val() === auth.uid || data.parent().child('guestUid').val() === auth.uid)"
+        },
+        "createdAt": {
+          ".write": false
+        },
+        "$other": {
+          ".write": false
+        }
+      }
+    }
+  }
+}
