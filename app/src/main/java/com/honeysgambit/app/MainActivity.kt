@@ -3,6 +3,7 @@ package com.honeysgambit.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -158,7 +159,7 @@ private fun HoneyGambitApp() {
                 }
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { selected = -1; flipped = !flipped }, modifier = Modifier.weight(1f), border = ButtonDefaults.outlinedButtonBorder.copy(brush = androidx.compose.ui.graphics.SolidColor(Gold))) {
+                    OutlinedButton(onClick = { selected = -1; flipped = !flipped }, modifier = Modifier.weight(1f), border = BorderStroke(1.dp, Gold)) {
                         Icon(Icons.Default.SwapVert, null, tint = Gold); Spacer(Modifier.width(5.dp)); Text("Flip board", color = Ivory, fontSize = 11.sp)
                     }
                     Button(onClick = { board = startingBoard(); selected = -1; whiteTurn = true; moves = 0; message = "White to move" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
