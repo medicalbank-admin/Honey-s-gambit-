@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Confirm release version
+        run: grep -E 'versionCode|versionName' app/build.gradle.kts
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
