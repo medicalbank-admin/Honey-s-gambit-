@@ -72,6 +72,8 @@ private fun HoneyGambitApp() {
     var selected by remember { mutableIntStateOf(-1) }
     var flipped by remember { mutableStateOf(false) }
     var moves by remember { mutableIntStateOf(0) }
+    var selectedMinutes by remember { mutableIntStateOf(5) }
+    var clockMenuExpanded by remember { mutableStateOf(false) }
     var whiteSeconds by remember { mutableIntStateOf(300) }
     var blackSeconds by remember { mutableIntStateOf(300) }
     var flagFall by remember { mutableStateOf(false) }
@@ -92,8 +94,8 @@ private fun HoneyGambitApp() {
         chess.loadFromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
         selected = -1
         moves = 0
-        whiteSeconds = 300
-        blackSeconds = 300
+        whiteSeconds = selectedMinutes * 60
+        blackSeconds = selectedMinutes * 60
         flagFall = false
         positionHistory.clear()
         moveHistory.clear()
@@ -190,8 +192,26 @@ private fun HoneyGambitApp() {
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(if (whiteTurn) "White to play" else "Black to play", color = Ivory, fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                        Text("Local two-player · 5 min each", color = Color.Gray, fontSize = 10.sp)
+                        Text("Local two-player", color = Color.Gray, fontSize = 10.sp)
                         Text("WHITE ${clockLabel(whiteSeconds)}   BLACK ${clockLabel(blackSeconds)}", color = Gold, fontSize = 10.sp, letterSpacing = 0.5.sp)
+                        Box {
+                            TextButton(onClick = { clockMenuExpanded = true }, enabled = moves == 0, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
+                                Text("TIME CONTROL · $selectedMinutes MIN  ▾", color = Gold, fontSize = 9.sp, letterSpacing = 0.8.sp)
+                            }
+                            DropdownMenu(expanded = clockMenuExpanded, onDismissRequest = { clockMenuExpanded = false }) {
+                                listOf(3, 5, 10, 15).forEach { minutes ->
+                                    DropdownMenuItem(
+                                        text = { Text("$minutes minutes") },
+                                        onClick = {
+                                            selectedMinutes = minutes
+                                            whiteSeconds = minutes * 60
+                                            blackSeconds = minutes * 60
+                                            clockMenuExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
                     Text(message.uppercase(), color = Gold, fontSize = 9.sp, letterSpacing = 1.sp, textAlign = TextAlign.End)
                 }
