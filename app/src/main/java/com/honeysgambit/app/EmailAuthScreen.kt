@@ -36,7 +36,7 @@ internal fun EmailAuthScreen(onAuthenticated: () -> Unit) {
 
     Column(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF24191B), Color(0xFF11120F), Color(0xFF0B0C0A))))
-            .padding(24.dp),
+            .verticalScroll(rememberScrollState()).imePadding().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
