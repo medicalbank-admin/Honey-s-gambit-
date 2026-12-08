@@ -169,7 +169,7 @@ private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Mo
 private fun HoneyGambitApp() {
     val chess = remember { Board() }
     var showMenu by remember { mutableStateOf(true) }
-    var menuNotice by remember { mutableStateOf(\"\") }
+    var menuNotice by remember { mutableStateOf("") }
     var positionVersion by remember { mutableIntStateOf(0) }
     var selected by remember { mutableIntStateOf(-1) }
     var flipped by remember { mutableStateOf(false) }
@@ -268,12 +268,12 @@ private fun HoneyGambitApp() {
             if (showMenu) {
                 HomeMenu(
                     onPlay = { showMenu = false },
-                    onComputer = { menuNotice = \"Computer opponents are being prepared for a future update.\" },
-                    onPuzzles = { menuNotice = \"Chess puzzles are coming in a future update.\" },
-                    onLearn = { menuNotice = \"Guided lessons are coming in a future update.\" },
-                    onSettings = { menuNotice = \"Board and sound settings are coming soon.\" },
+                    onComputer = { menuNotice = "Computer opponents are being prepared for a future update." },
+                    onPuzzles = { menuNotice = "Chess puzzles are coming in a future update." },
+                    onLearn = { menuNotice = "Guided lessons are coming in a future update." },
+                    onSettings = { menuNotice = "Board and sound settings are coming soon." },
                     notice = menuNotice,
-                    onDismissNotice = { menuNotice = \"\" }
+                    onDismissNotice = { menuNotice = "" }
                 )
             } else Column(
                 modifier = Modifier.fillMaxSize().statusBarsPadding()
@@ -293,7 +293,7 @@ private fun HoneyGambitApp() {
                         Text("HONEY'S GAMBIT", color = Ivory, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                         Text("LOVE AT FIRST CHECKMATE", color = Gold, fontSize = 8.sp, letterSpacing = 2.sp)
                     }
-                    TextButton(onClick = { showMenu = true }) { Text(\"MENU\", color = Gold, fontSize = 10.sp, letterSpacing = 1.sp) }
+                    TextButton(onClick = { showMenu = true }) { Text("MENU", color = Gold, fontSize = 10.sp, letterSpacing = 1.sp) }
                     IconButton(onClick = { resetGame() }) {
                         Icon(Icons.Default.Refresh, "New game", tint = Gold)
                     }
