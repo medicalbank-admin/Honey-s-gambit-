@@ -4,8 +4,8 @@
     ".write": false,
     "rooms": {
       "$code": {
-        ".read": "auth != null && (!data.exists() || data.child('guestUid').val() === '' || data.child('hostUid').val() === auth.uid || data.child('guestUid').val() === auth.uid)",
-        ".write": "!data.exists() && auth != null && newData.child('hostUid').val() === auth.uid && newData.child('guestUid').val() === '' && newData.child('status').val() === 'WAITING' && newData.child('position').child('fen').isString()",
+        ".read": "auth != null && (!data.exists() || data.child('hostUid').val() === auth.uid || data.child('guestUid').val() === auth.uid)",
+        ".write": "auth != null && !data.exists() && newData.child('hostUid').val() === auth.uid",
         "guestUid": {
           ".write": "auth != null && data.val() === '' && newData.val() === auth.uid && root.child('rooms').child($code).child('hostUid').val() !== auth.uid"
         },
