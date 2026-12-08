@@ -41,11 +41,14 @@ export default function App() {
     const piece = game.get(square)
     if (selected && legalTargets.has(square)) {
       try {
-        const move = game.move({ from: selected, to: square, promotion: 'q' })
+        const next = new Chess()
+        if (game.history().length) next.loadPgn(game.pgn())
+        const move = next.move({ from: selected, to: square, promotion: 'q' })
         setLastMove({ from: move.from, to: move.to })
-        setNotice(game.isCheckmate() ? 'Checkmate — a beautiful finish.' : game.isCheck() ? 'Check!' : game.isDraw() ? 'The game is drawn.' : `${game.turn() === 'w' ? 'White' : 'Black'} to move`)
+        setNotice(next.isCheckmate() ? 'Checkmate — a beautiful finish.' : next.isCheck() ? 'Check!' : next.isDraw() ? 'The game is drawn.' : `${next.turn() === 'w' ? 'White' : 'Black'} to move`)
+        setGame(next)
       } catch { setNotice('That move is not legal.') }
-      setSelected(null); setTargets([]); setGame(new Chess(game.fen()))
+      setSelected(null); setTargets([])
       return
     }
     if (piece && piece.color === turn) {
@@ -60,11 +63,11 @@ export default function App() {
     setGame(new Chess()); setSelected(null); setTargets([]); setLastMove(null); setNotice('White to move')
   }
   function undoMove() {
-    const copy = new Chess(game.fen())
-    copy.loadPgn(game.pgn())
+    const copy = new Chess()
+    if (game.history().length) copy.loadPgn(game.pgn())
     copy.undo()
     setGame(copy); setSelected(null); setTargets([])
-    const prev = copy.history({ verbose: true }).at(-1)
+    const prev = copy.history({ verbose: true }).slice(-1)[0]
     setLastMove(prev ? { from: prev.from, to: prev.to } : null)
     setNotice(copy.isCheck() ? 'Check!' : `${copy.turn() === 'w' ? 'White' : 'Black'} to move`)
   }
