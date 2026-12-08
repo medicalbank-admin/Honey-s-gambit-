@@ -18,6 +18,7 @@ object LoveMatchRepository {
         "https://honey-s-gambit-default-rtdb.asia-southeast1.firebasedatabase.app/"
     private val database by lazy { FirebaseDatabase.getInstance(DATABASE_URL).reference }
     private val auth by lazy { FirebaseAuth.getInstance() }
+    val currentUid: String? get() = auth.currentUser?.uid
     private const val CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
     data class Room(
