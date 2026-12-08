@@ -70,8 +70,12 @@ object LoveMatchRepository {
                 currentData.value = mapOf(
                     "hostUid" to uid,
                     "guestUid" to "",
-                    "fen" to "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-                    "turn" to "WHITE",
+                    "position" to mapOf(
+                        "fen" to "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                        "turn" to "WHITE",
+                        "moveNumber" to 0,
+                        "lastMove" to ""
+                    ),
                     "status" to "WAITING",
                     "createdAt" to System.currentTimeMillis()
                 )
@@ -119,6 +123,40 @@ object LoveMatchRepository {
         }
     }
 
+    fun publishPosition(
+        code: String,
+        fen: String,
+        nextTurn: String,
+        lastMove: String,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        ensureSignedIn { signedIn ->
+            signedIn.onFailure { onResult(Result.failure(it)); return@ensureSignedIn }
+            val positionRef = database.child("rooms").child(code).child("position")
+            positionRef.runTransaction(object : Transaction.Handler {
+                override fun doTransaction(currentData: MutableData): Transaction.Result {
+                    val currentTurn = currentData.child("turn").getValue(String::class.java)
+                        ?: return Transaction.abort()
+                    val nextExpected = if (currentTurn == "WHITE") "BLACK" else "WHITE"
+                    if (nextTurn != nextExpected) return Transaction.abort()
+                    currentData.child("fen").value = fen
+                    currentData.child("turn").value = nextTurn
+                    val oldNumber = currentData.child("moveNumber").getValue(Long::class.java) ?: 0L
+                    currentData.child("moveNumber").value = oldNumber + 1L
+                    currentData.child("lastMove").value = lastMove
+                    return Transaction.success(currentData)
+                }
+                override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                    when {
+                        error != null -> onResult(Result.failure(error.toException()))
+                        committed -> onResult(Result.success(Unit))
+                        else -> onResult(Result.failure(IllegalStateException("It is not your turn, or the room update was rejected.")))
+                    }
+                }
+            }, false)
+        }
+    }
+
     fun observeRoom(code: String, onRoom: (Room?) -> Unit, onError: (String) -> Unit): ValueEventListener {
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
@@ -127,8 +165,11 @@ object LoveMatchRepository {
                     code = code,
                     hostUid = snapshot.child("hostUid").getValue(String::class.java).orEmpty(),
                     guestUid = snapshot.child("guestUid").getValue(String::class.java).orEmpty(),
-                    fen = snapshot.child("fen").getValue(String::class.java).orEmpty(),
-                    turn = snapshot.child("turn").getValue(String::class.java).orEmpty(),
+                    fen = snapshot.child("position").child("fen").getValue(String::class.java)
+                        ?: snapshot.child("fen").getValue(String::class.java).orEmpty(),
+                    turn = snapshot.child("position").child("turn").getValue(String::class.java)
+                        ?: snapshot.child("turn").getValue(String::class.java).orEmpty(),
+                    moveNumber = snapshot.child("position").child("moveNumber").getValue(Long::class.java) ?: 0L,
                     status = snapshot.child("status").getValue(String::class.java).orEmpty()
                 )
                 onRoom(room)
