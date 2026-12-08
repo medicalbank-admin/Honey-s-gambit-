@@ -32,6 +32,49 @@ object LoveMatchRepository {
     val currentUid: String? get() = auth.currentUser?.takeUnless { it.isAnonymous }?.uid
     val currentEmail: String? get() = auth.currentUser?.takeUnless { it.isAnonymous }?.email
 
+    data class PlayerProfile(
+        val name: String = "",
+        val gender: String = "",
+        val country: String = ""
+    ) {
+        val initials: String get() = name.trim().split(Regex("\\s+"))
+            .filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
+            .ifBlank { "HG" }
+    }
+
+    fun saveProfile(profile: PlayerProfile, onResult: (Result<Unit>) -> Unit) {
+        val uid = currentUid
+        if (uid.isNullOrBlank()) {
+            onResult(Result.failure(IllegalStateException("Please sign in again to save your profile.")))
+            return
+        }
+        val clean = PlayerProfile(profile.name.trim(), profile.gender.trim(), profile.country.trim())
+        if (clean.name.length < 2 || clean.gender.isBlank() || clean.country.length < 2) {
+            onResult(Result.failure(IllegalArgumentException("Enter your name, gender and country.")))
+            return
+        }
+        database.child("users").child(uid).child("profile").setValue(
+            mapOf("name" to clean.name, "gender" to clean.gender, "country" to clean.country)
+        ).addOnSuccessListener { onResult(Result.success(Unit)) }
+            .addOnFailureListener { onResult(Result.failure(it)) }
+    }
+
+    fun loadProfile(uid: String = currentUid.orEmpty(), onResult: (Result<PlayerProfile?>) -> Unit) {
+        if (uid.isBlank()) {
+            onResult(Result.failure(IllegalStateException("No signed-in player.")))
+            return
+        }
+        database.child("users").child(uid).child("profile").get()
+            .addOnSuccessListener { snapshot ->
+                if (!snapshot.exists()) onResult(Result.success(null))
+                else onResult(Result.success(PlayerProfile(
+                    name = snapshot.child("name").getValue(String::class.java).orEmpty(),
+                    gender = snapshot.child("gender").getValue(String::class.java).orEmpty(),
+                    country = snapshot.child("country").getValue(String::class.java).orEmpty()
+                )))
+            }.addOnFailureListener { onResult(Result.failure(it)) }
+    }
+
     fun signIn(email: String, password: String, onResult: (Result<Unit>) -> Unit) {
         auth.signInWithEmailAndPassword(email.trim(), password)
             .addOnSuccessListener { onResult(Result.success(Unit)) }
