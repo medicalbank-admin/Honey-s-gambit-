@@ -406,6 +406,7 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
     var error by remember { mutableStateOf("") }
     var syncing by remember { mutableStateOf(false) }
     var lastSeenMove by remember { mutableLongStateOf(0L) }
+    var lastPositionFen by remember { mutableStateOf(board.fen) }
     val uid = LoveMatchRepository.currentUid.orEmpty()
     val isHost = room?.hostUid == uid
     val hostColor = room?.hostColor ?: "WHITE"
@@ -440,15 +441,23 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                 room = latest
                 if (latest != null && latest.fen.isNotBlank() && latest.moveNumber > lastSeenMove) {
                     try {
+                        val previousBoard = Board()
+                        previousBoard.loadFromFen(lastPositionFen)
+                        val moveParts = latest.lastMove.split("-")
+                        val wasCapture = moveParts.size == 2 && runCatching {
+                            previousBoard.getPiece(Square.valueOf(moveParts[1].uppercase())) != Piece.NONE
+                        }.getOrDefault(false)
                         if (latest.fen != board.fen) {
                             board.loadFromFen(latest.fen)
                             selected = -1
                             positionVersion++
                         }
+                        lastPositionFen = latest.fen
                         if (latest.moveNumber > 0L) {
                             val event = when {
                                 board.isMated -> "checkmate"
                                 board.isKingAttacked -> "check"
+                                wasCapture -> "capture"
                                 else -> "move"
                             }
                             playChessFeedback(context, event)
