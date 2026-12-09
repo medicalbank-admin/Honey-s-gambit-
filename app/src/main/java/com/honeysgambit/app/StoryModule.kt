@@ -652,6 +652,8 @@ fun StoryPlayer(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
+                }
+                Spacer(Modifier.height(12.dp))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = {
