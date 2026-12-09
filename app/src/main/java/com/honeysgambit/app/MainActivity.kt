@@ -1250,6 +1250,8 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                 }
             } else if (playerProfile == null) {
                 ProfileCompletionScreen(onSaved = { playerProfile = it; profileLoaded = true })
+            } else if (showStorySettings) {
+                StoryAudioSettingsDialog(store = storyStore, audio = storyAudio, onDismiss = { showStorySettings = false })
             } else if (showMenu) {
                 HomeMenu(
                     onPlay = { computerMode = false; resetGame(); showMenu = false },
@@ -1281,8 +1283,6 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     onBack = { showLoveMatch = false },
                     onStartMatch = { code -> onlineRoomCode = code; showLoveMatch = false; showLoveDualIntro = true }
                 )
-            } else if (showStorySettings) {
-                StoryAudioSettingsDialog(store = storyStore, audio = storyAudio, onDismiss = { showStorySettings = false })
             } else if (onlineRoomCode.isNotBlank() && showLoveDualIntro) {
                 LoveDualIntro(onFinished = { showLoveDualIntro = false })
             } else if (onlineRoomCode.isNotBlank()) {
