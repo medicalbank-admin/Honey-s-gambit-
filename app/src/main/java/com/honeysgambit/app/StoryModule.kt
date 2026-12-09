@@ -386,6 +386,8 @@ fun StoryPlayer(
     var editAmbienceVolume by remember { mutableFloatStateOf(progress.ambienceVolume) }
     var sceneRemainingMillis by remember(sceneIndex, chapterIndex) { mutableLongStateOf(0L) }
     var sceneStartElapsed by remember { mutableLongStateOf(0L) }
+    val honeycombTransition = remember { Animatable(1f) }
+    var hasEnteredStory by remember { mutableStateOf(false) }
     val replayFrames = remember { buildGambitReplayFrames() }
 
     val chapter = storyChapters[chapterIndex]
