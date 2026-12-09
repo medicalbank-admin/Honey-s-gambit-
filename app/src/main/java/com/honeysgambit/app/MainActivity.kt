@@ -488,6 +488,21 @@ private fun PlayerAvatar(initials: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun StartupLoadingScreen() {
+    Box(
+        Modifier.fillMaxSize().background(Night),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("⬡", color = Gold, fontSize = 64.sp)
+            Text("HONEY'S GAMBIT", color = Ivory, fontSize = 18.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("LOVE AT FIRST CHECKMATE", color = Gold, fontSize = 9.sp, letterSpacing = 2.sp)
+        }
+    }
+}
+
+@Composable
 private fun StartupAnimation(
     durationMillis: Long = 2300L,
     audio: StoryAudioController,
@@ -1075,7 +1090,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         appLifecycleOwner.lifecycle.addObserver(observer)
         onDispose { appLifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val storyProgress by storyStore.progress.collectAsState(initial = StoryProgress())
+    val storyProgress by storyStore.progress.collectAsState(initial = null)
     val anniversaryToday = remember { isStoryAnniversaryToday() }
     var anniversaryDismissed by remember { mutableStateOf(false) }
     var storyDismissed by remember { mutableStateOf(false) }
@@ -1248,7 +1263,9 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         onBackground = Ivory, onSurface = Ivory
     )) {
         Surface(Modifier.fillMaxSize(), color = Night) {
-            if (!startupComplete) {
+            if (storyProgress == null) {
+                StartupLoadingScreen()
+            } else if (!startupComplete) {
                 StartupAnimation(
                     durationMillis = if (storyProgress.storySeen) 4000L else 2000L,
                     audio = storyAudio,
