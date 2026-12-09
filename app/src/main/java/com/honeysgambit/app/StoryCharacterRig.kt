@@ -66,7 +66,7 @@ private fun DrawScope.drawGentleman(cx: Float, floor: Float, height: Float, scen
     val hair = Color(0xFF1C1410)
     val cream = Color(0xFFFFF6E5)
     val honey = Color(0xFFE08E1B)
-    val gold = Color(0xFFD7A64D)
+    val gold = Color(0xFFD7A64D).copy(alpha = .62f + .38f * kotlin.math.abs(sin(phase * .7f)))
     val headR = height * .075f
     val head = Offset(cx, floor - height * .83f)
     val shoulderY = floor - height * .68f
@@ -228,7 +228,15 @@ private fun DrawScope.drawHer(cx: Float, floor: Float, height: Float, scene: Sto
             close()
         }
         drawPath(pooled, abaya)
-        drawPath(pooled, sheen.copy(alpha = .42f), style = Stroke(width = height * .006f))
+        val seatedFront = Path().apply {
+            moveTo(cx - height * .06f, shoulderY + height * .03f)
+            cubicTo(cx - height * .16f, floor - height * .22f, cx - height * .17f, floor - height * .08f, cx - height * .20f, hemY)
+            cubicTo(cx - height * .03f, hemY + height * .012f, cx + height * .12f, hemY + height * .01f, cx + height * .21f, hemY)
+            cubicTo(cx + height * .16f, floor - height * .10f, cx + height * .13f, floor - height * .23f, cx + height * .06f, shoulderY + height * .03f)
+            close()
+        }
+        drawPath(seatedFront, Color(0xFF141110))
+        drawPath(seatedFront, sheen.copy(alpha = .42f), style = Stroke(width = height * .006f))
     } else {
         val backLayer = Path().apply {
             moveTo(cx - height * .075f, shoulderY)
