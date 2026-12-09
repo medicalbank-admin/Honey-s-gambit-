@@ -255,7 +255,7 @@ class StoryAudioController(context: Context) {
         applyVolumes()
     }
 
-    fun restartFromBeginning() {
+    fun restartFromBeginning(preserveRainIntro: Boolean = false) {
         scope.launch {
             stopped = false
             shouldResume = true
@@ -265,15 +265,27 @@ class StoryAudioController(context: Context) {
             if (musicUri != null) crossfadeMusic(musicUri, "story_music_ch01", restart = true)
             val ambienceUri = rawUri("story_ambience_ch01")
             if (ambienceUri != null) {
-                if (currentAmbienceName != "story_ambience_ch01" || ambiencePlayer.mediaItemCount == 0) {
+                val keepIntroRain = preserveRainIntro &&
+                    currentAmbienceName == "story_ambience_ch01" && ambiencePlayer.isPlaying
+                if (!keepIntroRain) {
                     ambiencePlayer.repeatMode = Player.REPEAT_MODE_ONE
-                    ambiencePlayer.setMediaItem(MediaItem.fromUri(ambienceUri))
-                    ambiencePlayer.prepare()
-                    currentAmbienceName = "story_ambience_ch01"
-                } else if (!ambiencePlayer.isPlaying) {
-                    ambiencePlayer.seekTo(0L)
+                    if (currentAmbienceName != "story_ambience_ch01" || ambiencePlayer.mediaItemCount == 0) {
+                        ambiencePlayer.setMediaItem(MediaItem.fromUri(ambienceUri))
+                        ambiencePlayer.prepare()
+                        currentAmbienceName = "story_ambience_ch01"
+                    } else {
+                        ambiencePlayer.seekTo(0L)
+                    }
+                    ambiencePlayer.volume = 0f
                 }
                 ambiencePlayer.playWhenReady = true
+                if (!keepIntroRain) {
+                    for (step in 0..24) {
+                        val scale = step.toFloat() / 24f
+                        ambiencePlayer.volume = ambienceBaseVolume * scale * if (muted || ambienceMuted) 0f else 1f
+                        delay(25)
+                    }
+                }
             }
             preloadMusic(2)
             preloadEffectsForChapter(1)
