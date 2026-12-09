@@ -1054,8 +1054,8 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(250); if (authenticated) { LoveMatchRepository.loadProfile { result -> playerProfile = result.getOrNull(); profileLoaded = true } } }
     LaunchedEffect(authenticated) { if (authenticated && !profileLoaded) { LoveMatchRepository.loadProfile { result -> playerProfile = result.getOrNull(); profileLoaded = true } } }
     val chess = remember { Board() }
-    var showMenu by remember { mutableStateOf(initialInviteCode.isBlank()) }
-    var showLoveMatch by remember { mutableStateOf(initialInviteCode.isNotBlank()) }
+    var showMenu by remember { mutableStateOf(true) }
+    var showLoveMatch by remember { mutableStateOf(false) }
     var onlineRoomCode by remember { mutableStateOf("") }
     var showLoveDualIntro by remember { mutableStateOf(false) }
     var computerMode by remember { mutableStateOf(false) }
