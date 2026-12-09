@@ -334,8 +334,8 @@ fun StoryPlayer(
         audio.fadeOutAndPause(600L) { onContinueToPlay() }
     }
 
-    fun nextScene() {
-        if (chapter.id == 5 && !thirdMoveRevealed) return
+    fun nextScene(forceChapterFiveContinue: Boolean = false) {
+        if (chapter.id == 5 && !forceChapterFiveContinue) return
         if (sceneIndex < chapter.scenes.lastIndex) {
             sceneIndex++
         } else if (chapterIndex < storyChapters.lastIndex) {
@@ -495,7 +495,7 @@ fun StoryPlayer(
                         Text("1. e4 e5   2. Qh5 Nc6   3. Qxf7+ Kxf7", color = Color(0xFFFFD58C), fontSize = 12.sp)
                         Text("Her king captures the queen. The game continues beyond this remembered moment.",
                             color = Color(0xFFFFF6E5), fontSize = 11.sp)
-                        Button(onClick = ::nextScene, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = "Continue the story after the queen is captured" },
+                        Button(onClick = { nextScene(forceChapterFiveContinue = true) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = "Continue the story after the queen is captured" },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF2A93B), contentColor = Color(0xFF3B2412))) {
                             Text("CONTINUE", fontWeight = FontWeight.Bold)
                         }
