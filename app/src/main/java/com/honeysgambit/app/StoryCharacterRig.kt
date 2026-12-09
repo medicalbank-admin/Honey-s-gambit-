@@ -73,7 +73,7 @@ private fun DrawScope.drawGentleman(cx: Float, floor: Float, height: Float, scen
     val waistY = floor - height * .36f
     val armReach = when (scene) {
         StoryBackground.CHALLENGE -> -.10f
-        StoryBackground.GAMBIT_BOARD -> -.17f
+        StoryBackground.GAMBIT_BOARD -> 0f
         StoryBackground.CALENDAR_COURTYARD -> -.035f
         else -> 0f
     }
@@ -284,7 +284,11 @@ private fun DrawScope.drawHer(cx: Float, floor: Float, height: Float, scene: Sto
     val leftElbow = Offset(cx - height * .12f, shoulderY + height * .14f)
     val rightElbow = Offset(cx + height * .12f, shoulderY + height * .14f)
     val leftWrist = Offset(cx - height * .13f, shoulderY + height * .24f)
-    val rightWrist = Offset(cx + height * .13f, shoulderY + height * .24f)
+    val rightWrist = when (scene) {
+        StoryBackground.HOSTEL_CHESS -> Offset(cx - height * .10f, shoulderY + height * .23f)
+        StoryBackground.GAMBIT_BOARD -> Offset(cx - height * .14f, shoulderY + height * .21f)
+        else -> Offset(cx + height * .13f, shoulderY + height * .24f)
+    }
     drawLine(abaya, leftShoulder, leftElbow, height * .065f, cap = StrokeCap.Round)
     drawLine(abaya, leftElbow, leftWrist, height * .062f, cap = StrokeCap.Round)
     drawLine(abaya, rightShoulder, rightElbow, height * .065f, cap = StrokeCap.Round)
