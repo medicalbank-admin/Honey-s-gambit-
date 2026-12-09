@@ -40,6 +40,7 @@ class StoryAudioController(context: Context) {
     private var musicPosition = 0L
     private var ambiencePosition = 0L
     private var stopped = false
+    private var shouldResume = false
 
     private fun rawUri(resourceName: String): Uri? {
         val id = appContext.resources.getIdentifier(resourceName, "raw", appContext.packageName)
@@ -82,6 +83,8 @@ class StoryAudioController(context: Context) {
 
     fun playChapter(chapter: Int, restart: Boolean = false) {
         scope.launch {
+            stopped = false
+            shouldResume = true
             val suffix = chapter.toString().padStart(2, '0')
             val musicUri = rawUri("story_music_ch$suffix")
             val ambienceUri = rawUri("story_ambience_ch$suffix")
@@ -146,6 +149,7 @@ class StoryAudioController(context: Context) {
     fun playAnniversaryRain() {
         scope.launch {
             stopped = false
+            shouldResume = true
             val uri = rawUri("story_ambience_ch01") ?: return@launch
             ambienceBaseVolume = .20f
             currentAmbienceName = "story_ambience_ch01"
@@ -196,11 +200,13 @@ class StoryAudioController(context: Context) {
                 delay(durationMillis / steps)
             }
             pause()
+            shouldResume = false
             onFinished()
         }
     }
 
     fun pause() {
+        if (musicPlayers.any { it.isPlaying } || ambiencePlayer.isPlaying) shouldResume = true
         stopped = true
         musicPosition = musicPlayers[activeMusic].currentPosition.coerceAtLeast(0L)
         ambiencePosition = ambiencePlayer.currentPosition.coerceAtLeast(0L)
@@ -210,6 +216,7 @@ class StoryAudioController(context: Context) {
     }
 
     fun resume() {
+        if (!shouldResume) return
         stopped = false
         val music = musicPlayers[activeMusic]
         if (music.mediaItemCount > 0) {
@@ -225,6 +232,7 @@ class StoryAudioController(context: Context) {
 
     fun restartFromBeginning() {
         stopped = false
+        shouldResume = true
         musicPosition = 0L
         ambiencePosition = 0L
         musicPlayers[activeMusic].seekTo(0L)
@@ -234,6 +242,7 @@ class StoryAudioController(context: Context) {
 
     fun release() {
         stopped = true
+        shouldResume = false
         scope.cancel()
         musicPlayers.forEach { it.release() }
         ambiencePlayer.release()
