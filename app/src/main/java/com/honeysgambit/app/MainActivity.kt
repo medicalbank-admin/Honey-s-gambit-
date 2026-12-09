@@ -1175,7 +1175,8 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     onResign = { manualGameOver = if (whiteTurn) "White resigned · Black Wins" else "Black resigned · White Wins" },
                     onOfferDraw = { manualGameOver = "Draw agreed" },
                     onReturnToDashboard = { manualGameOver = null; showMenu = true },
-                    onRematch = { resetGame() }
+                    onRematch = { resetGame() },
+                    onNewFiveMinute = { selectedMinutes = 5; resetGame() }
                 )
             }
         }
