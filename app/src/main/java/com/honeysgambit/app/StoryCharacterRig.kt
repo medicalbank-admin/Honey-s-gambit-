@@ -195,9 +195,10 @@ private fun DrawScope.drawHer(cx: Float, floor: Float, height: Float, scene: Sto
     val hemY = floor - height * .015f
     val seated = scene == StoryBackground.HOSTEL_CHESS
     val clothMotion = if (scene == StoryBackground.RAIN_CORRIDOR || scene == StoryBackground.CALENDAR_COURTYARD) .7f else 1f
-    val flowBack = sin(phase * clothMotion) * height * .018f
-    val flowFront = sin(phase * clothMotion - .38f) * height * .013f
-    val flowFold = sin(phase * clothMotion - .72f) * height * .008f
+    val clothSettle = if (scene == StoryBackground.CHECKMATE) .22f else 1f
+    val flowBack = sin(phase * clothMotion) * height * .018f * clothSettle
+    val flowFront = sin(phase * clothMotion - .38f) * height * .013f * clothSettle
+    val flowFold = sin(phase * clothMotion - .72f) * height * .008f * clothSettle
     val tilt = if (scene == StoryBackground.CHALLENGE) -3f else if (scene == StoryBackground.CHECKMATE) 2f else 0f
 
     // Head covering and niqab: only the eye window is visible.
