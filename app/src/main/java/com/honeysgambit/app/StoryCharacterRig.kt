@@ -181,7 +181,10 @@ private fun DrawScope.drawHer(cx: Float, floor: Float, height: Float, scene: Sto
     val shoulderY = floor - height * .69f
     val hemY = floor - height * .015f
     val seated = scene == StoryBackground.HOSTEL_CHESS
-    val flow = if (scene == StoryBackground.RAIN_CORRIDOR || scene == StoryBackground.CALENDAR_COURTYARD) sin(phase * .7f) * height * .012f else sin(phase) * height * .018f
+    val clothMotion = if (scene == StoryBackground.RAIN_CORRIDOR || scene == StoryBackground.CALENDAR_COURTYARD) .7f else 1f
+    val flowBack = sin(phase * clothMotion) * height * .018f
+    val flowFront = sin(phase * clothMotion - .38f) * height * .013f
+    val flowFold = sin(phase * clothMotion - .72f) * height * .008f
     val tilt = if (scene == StoryBackground.CHALLENGE) -3f else if (scene == StoryBackground.CHECKMATE) 2f else 0f
 
     // Head covering and niqab: only the eye window is visible.
@@ -240,15 +243,15 @@ private fun DrawScope.drawHer(cx: Float, floor: Float, height: Float, scene: Sto
     } else {
         val backLayer = Path().apply {
             moveTo(cx - height * .075f, shoulderY)
-            cubicTo(cx - height * .22f, shoulderY + height * .13f, cx - height * .19f + flow, floor - height * .12f, cx - height * .22f + flow, hemY)
-            cubicTo(cx - height * .06f, hemY + height * .012f, cx + height * .15f, hemY + height * .01f, cx + height * .23f + flow, hemY)
+            cubicTo(cx - height * .22f, shoulderY + height * .13f, cx - height * .19f + flowBack, floor - height * .12f, cx - height * .22f + flowBack, hemY)
+            cubicTo(cx - height * .06f, hemY + height * .012f, cx + height * .15f, hemY + height * .01f, cx + height * .23f + flowBack, hemY)
             cubicTo(cx + height * .19f + flow, floor - height * .13f, cx + height * .18f, shoulderY + height * .12f, cx + height * .075f, shoulderY)
             close()
         }
         val frontLayer = Path().apply {
             moveTo(cx - height * .065f, shoulderY + height * .01f)
-            cubicTo(cx - height * .14f, shoulderY + height * .17f, cx - height * .12f - flow, floor - height * .10f, cx - height * .14f - flow, hemY)
-            cubicTo(cx - height * .025f, hemY + height * .02f, cx + height * .09f, hemY + height * .015f, cx + height * .14f - flow, hemY)
+            cubicTo(cx - height * .14f, shoulderY + height * .17f, cx - height * .12f - flowFront, floor - height * .10f, cx - height * .14f - flowFront, hemY)
+            cubicTo(cx - height * .025f, hemY + height * .02f, cx + height * .09f, hemY + height * .015f, cx + height * .14f - flowFront, hemY)
             cubicTo(cx + height * .11f - flow, floor - height * .11f, cx + height * .14f, shoulderY + height * .17f, cx + height * .065f, shoulderY + height * .01f)
             close()
         }
@@ -257,7 +260,7 @@ private fun DrawScope.drawHer(cx: Float, floor: Float, height: Float, scene: Sto
         drawPath(frontLayer, sheen.copy(alpha = .55f), style = Stroke(width = height * .006f))
         val fold = Path().apply {
             moveTo(cx + height * .045f, shoulderY + height * .09f)
-            cubicTo(cx + height * .11f, floor - height * .33f, cx + height * .02f + flow, floor - height * .16f, cx + height * .055f + flow, hemY - height * .01f)
+            cubicTo(cx + height * .11f, floor - height * .33f, cx + height * .02f + flowFold, floor - height * .16f, cx + height * .055f + flowFold, hemY - height * .01f)
         }
         drawPath(fold, sheen, style = Stroke(width = height * .008f))
     }
@@ -276,8 +279,8 @@ private fun DrawScope.drawHer(cx: Float, floor: Float, height: Float, scene: Sto
     drawLine(gold.copy(alpha = .72f), Offset(cx + height * .11f, shoulderY + height * .25f),
         Offset(cx + height * .15f, shoulderY + height * .22f), height * .003f)
     if (scene == StoryBackground.RAIN_CORRIDOR) {
-        drawLine(Color(0x99D7B77A), Offset(cx - height * .18f + flow, hemY - height * .008f),
-            Offset(cx + height * .18f + flow, hemY - height * .008f), height * .004f)
+        drawLine(Color(0x99D7B77A), Offset(cx - height * .18f + flowFront, hemY - height * .008f),
+            Offset(cx + height * .18f + flowFront, hemY - height * .008f), height * .004f)
     }
     // All expressions remain in the eyes; the lower face stays covered.
 }
