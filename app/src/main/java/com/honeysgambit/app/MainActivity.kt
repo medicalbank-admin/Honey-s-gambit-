@@ -385,6 +385,8 @@ private fun HomeMenu(
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF472B36), contentColor = Color(0xFFFFE1E2))) {
                 Text("♥     PLAY WITH MY LOVE     ♥", fontWeight = FontWeight.Bold, letterSpacing = 1.sp, fontSize = 12.sp)
             }
+            Spacer(Modifier.height(10.dp))
+            MenuTile("✧", "OUR STORY", "The moment behind the gambit", Modifier.fillMaxWidth(), onOurStory)
             Spacer(Modifier.height(22.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("EXPLORE", color = Gold, fontSize = 9.sp, letterSpacing = 2.sp)
