@@ -282,7 +282,11 @@ private fun DrawScope.drawHer(cx: Float, floor: Float, height: Float, scene: Sto
     val leftShoulder = Offset(cx - height * .075f, shoulderY + height * .035f)
     val rightShoulder = Offset(cx + height * .075f, shoulderY + height * .035f)
     val leftElbow = Offset(cx - height * .12f, shoulderY + height * .14f)
-    val rightElbow = Offset(cx + height * .12f, shoulderY + height * .14f)
+    val rightElbow = when (scene) {
+        StoryBackground.HOSTEL_CHESS -> Offset(cx - height * .025f, shoulderY + height * .14f)
+        StoryBackground.GAMBIT_BOARD -> Offset(cx - height * .04f, shoulderY + height * .14f)
+        else -> Offset(cx + height * .12f, shoulderY + height * .14f)
+    }
     val leftWrist = Offset(cx - height * .13f, shoulderY + height * .24f)
     val rightWrist = when (scene) {
         StoryBackground.HOSTEL_CHESS -> Offset(cx - height * .10f, shoulderY + height * .23f)
