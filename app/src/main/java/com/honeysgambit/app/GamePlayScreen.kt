@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Undo
@@ -58,6 +59,8 @@ fun GamePlayScreen(
     checkedKingSquare: Square?,
     isCheck: Boolean,
     gameFinished: Boolean,
+    gameOverHeading: String,
+    gameOverResult: String,
     allowBoardInput: Boolean,
     moveCount: Int,
     onSquareTap: (Int) -> Unit,
@@ -132,15 +135,16 @@ fun GamePlayScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             GameAction("Flip board", Icons.Default.SwapVert, onFlipBoard)
-            GameAction("Undo move", Icons.Default.Undo, onUndo, enabled = moveCount > 0)
-            GameAction("Resign / draw", Icons.Default.Flag, onResign)
+            GameAction("Undo", Icons.Default.Undo, onUndo, enabled = moveCount > 0)
+            GameAction("Draw", Icons.Default.FavoriteBorder, onOfferDraw)
+            GameAction("Resign", Icons.Default.Flag, onResign)
         }
     }
 
     if (gameFinished) {
         GameOverDialog(
-            heading = "GAME OVER",
-            result = "The game has ended",
+            heading = gameOverHeading,
+            result = gameOverResult,
             onRematch = onRematch,
             onReturnToDashboard = onReturnToDashboard
         )
