@@ -256,13 +256,29 @@ class StoryAudioController(context: Context) {
     }
 
     fun restartFromBeginning() {
-        stopped = false
-        shouldResume = true
-        musicPosition = 0L
-        ambiencePosition = 0L
-        musicPlayers[activeMusic].seekTo(0L)
-        ambiencePlayer.seekTo(0L)
-        playChapter(1, restart = true)
+        scope.launch {
+            stopped = false
+            shouldResume = true
+            musicPosition = 0L
+            ambiencePosition = 0L
+            val musicUri = rawUri("story_music_ch01")
+            if (musicUri != null) crossfadeMusic(musicUri, "story_music_ch01", restart = true)
+            val ambienceUri = rawUri("story_ambience_ch01")
+            if (ambienceUri != null) {
+                if (currentAmbienceName != "story_ambience_ch01" || ambiencePlayer.mediaItemCount == 0) {
+                    ambiencePlayer.repeatMode = Player.REPEAT_MODE_ONE
+                    ambiencePlayer.setMediaItem(MediaItem.fromUri(ambienceUri))
+                    ambiencePlayer.prepare()
+                    currentAmbienceName = "story_ambience_ch01"
+                } else if (!ambiencePlayer.isPlaying) {
+                    ambiencePlayer.seekTo(0L)
+                }
+                ambiencePlayer.playWhenReady = true
+            }
+            preloadMusic(2)
+            preloadEffectsForChapter(1)
+            applyVolumes()
+        }
     }
 
     fun release() {
