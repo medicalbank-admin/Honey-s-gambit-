@@ -2,6 +2,7 @@ package com.honeysgambit.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -26,8 +27,11 @@ fun GameOverDialog(
     heading: String,
     result: String,
     onRematch: () -> Unit,
-    onReturnToDashboard: () -> Unit
+    onReturnToDashboard: () -> Unit,
+    moveHistory: List<String>
 ) {
+    var showReview by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var showPremiumInfo by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Dialog(
         onDismissRequest = onReturnToDashboard,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -86,7 +90,7 @@ fun GameOverDialog(
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     Button(
-                        onClick = onReturnToDashboard,
+                        onClick = { showReview = true },
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = RoundedCornerShape(9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ChessGreen, contentColor = Color.White)
@@ -130,7 +134,7 @@ fun GameOverDialog(
                     )
                     Spacer(Modifier.height(12.dp))
                     Button(
-                        onClick = { },
+                        onClick = { showPremiumInfo = true },
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFEAF5FF),
@@ -143,4 +147,41 @@ fun GameOverDialog(
             }
         }
     }
+    if (showReview) GameReviewDialog(moveHistory) { showReview = false }
+    if (showPremiumInfo) PremiumSetupNotice { showPremiumInfo = false }
+}
+
+@Composable
+private fun GameReviewDialog(moves: List<String>, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Game Review", fontWeight = FontWeight.Bold, color = DialogInk) },
+        text = {
+            Column(Modifier.heightIn(max = 360.dp)) {
+                if (moves.isEmpty()) Text("No moves were recorded in this game.", color = DialogMuted)
+                else Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                    moves.forEachIndexed { index, move ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                            Text("${index + 1}.", color = DialogMuted, modifier = Modifier.width(30.dp))
+                            Text(move, color = DialogInk, fontSize = 14.sp)
+                        }
+                        HorizontalDivider(color = Color(0xFFEDEDED))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Close", color = ChessGreen) } },
+        containerColor = Color.White
+    )
+}
+
+@Composable
+private fun PremiumSetupNotice(onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Honey's Gambit Premium", color = DialogInk, fontWeight = FontWeight.Bold) },
+        text = { Text("Premium subscriptions require a Google Play Billing product and merchant configuration in the Play Console. No payment will be taken until that is configured.", color = DialogMuted) },
+        confirmButton = { TextButton(onClick = onClose) { Text("Got it", color = ChessGreen) } },
+        containerColor = Color.White
+    )
 }
