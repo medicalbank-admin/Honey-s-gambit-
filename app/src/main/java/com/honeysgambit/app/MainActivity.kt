@@ -1023,6 +1023,8 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     val context = LocalContext.current
     val storyStore = remember(context) { StoryProgressStore(context) }
     val storyProgress by storyStore.progress.collectAsState(initial = StoryProgress())
+    val anniversaryToday = remember { isStoryAnniversaryToday() }
+    var anniversaryDismissed by remember { mutableStateOf(false) }
     var storyDismissed by remember { mutableStateOf(false) }
     var showStoryFromMenu by remember { mutableStateOf(false) }
     var authenticated by remember { mutableStateOf(LoveMatchRepository.currentUid != null) }
@@ -1196,6 +1198,11 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                 StartupAnimation(
                     durationMillis = if (storyProgress.storySeen) 4000L else 2000L,
                     onFinished = { startupComplete = true }
+                )
+            } else if (anniversaryToday && !anniversaryDismissed) {
+                StoryAnniversaryCard(
+                    onReplay = { anniversaryDismissed = true; showStoryFromMenu = true },
+                    onContinue = { anniversaryDismissed = true }
                 )
             } else if (!storyProgress.storySeen && !storyDismissed) {
                 StoryPlayer(store = storyStore, onContinueToPlay = { storyDismissed = true })
