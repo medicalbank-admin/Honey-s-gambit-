@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -93,6 +94,10 @@ data class StoryProgress(
     val lastChapter: Int = 1,
     val unlockedChapters: Set<Int> = setOf(1, 2, 3, 4),
     val audioMuted: Boolean = false,
+    val musicVolume: Float = .82f,
+    val ambienceVolume: Float = .62f,
+    val musicMuted: Boolean = false,
+    val ambienceMuted: Boolean = false,
     val gamesPlayed: Int = 0,
     val hasFirstWinOrLoss: Boolean = false
 )
@@ -105,6 +110,10 @@ class StoryProgressStore(private val context: Context) {
         val chapter = intPreferencesKey("last_chapter")
         val unlocked = stringSetPreferencesKey("unlocked_chapters")
         val muted = booleanPreferencesKey("audio_muted")
+        val musicVolume = floatPreferencesKey("music_volume")
+        val ambienceVolume = floatPreferencesKey("ambience_volume")
+        val musicMuted = booleanPreferencesKey("music_muted")
+        val ambienceMuted = booleanPreferencesKey("ambience_muted")
         val games = intPreferencesKey("games_played")
         val firstResult = booleanPreferencesKey("has_first_win_or_loss")
     }
@@ -116,6 +125,10 @@ class StoryProgressStore(private val context: Context) {
             unlockedChapters = (prefs[Keys.unlocked] ?: setOf("1", "2", "3", "4"))
                 .mapNotNull { it.toIntOrNull() }.filter { it in 1..7 }.toSet(),
             audioMuted = prefs[Keys.muted] ?: false,
+            musicVolume = (prefs[Keys.musicVolume] ?: .82f).coerceIn(0f, 1f),
+            ambienceVolume = (prefs[Keys.ambienceVolume] ?: .62f).coerceIn(0f, 1f),
+            musicMuted = prefs[Keys.musicMuted] ?: false,
+            ambienceMuted = prefs[Keys.ambienceMuted] ?: false,
             gamesPlayed = prefs[Keys.games] ?: 0,
             hasFirstWinOrLoss = prefs[Keys.firstResult] ?: false
         )
@@ -127,6 +140,18 @@ class StoryProgressStore(private val context: Context) {
     }
     suspend fun setMuted(muted: Boolean) {
         context.storyDataStore.edit { it[Keys.muted] = muted }
+    }
+    suspend fun setVolumes(music: Float, ambience: Float) {
+        context.storyDataStore.edit {
+            it[Keys.musicVolume] = music.coerceIn(0f, 1f)
+            it[Keys.ambienceVolume] = ambience.coerceIn(0f, 1f)
+        }
+    }
+    suspend fun setChannelMuted(channel: StoryAudioChannel, muted: Boolean) {
+        context.storyDataStore.edit {
+            if (channel == StoryAudioChannel.MUSIC) it[Keys.musicMuted] = muted
+            else it[Keys.ambienceMuted] = muted
+        }
     }
     suspend fun recordCompletedGame(result: StoryGameResult) {
         if (result == StoryGameResult.ABANDONED) return
@@ -231,6 +256,9 @@ fun StoryPlayer(
     var thirdMoveRevealed by remember { mutableStateOf(false) }
     var replayPly by remember { mutableIntStateOf(4) }
     var showChapterPicker by remember { mutableStateOf(false) }
+    var showAudioSettings by remember { mutableStateOf(false) }
+    var editMusicVolume by remember { mutableFloatStateOf(progress.musicVolume) }
+    var editAmbienceVolume by remember { mutableFloatStateOf(progress.ambienceVolume) }
     var sceneRemainingMillis by remember(sceneIndex, chapterIndex) { mutableLongStateOf(0L) }
     var sceneStartElapsed by remember { mutableLongStateOf(0L) }
     val replayFrames = remember { buildGambitReplayFrames() }
@@ -265,6 +293,10 @@ fun StoryPlayer(
 
     LaunchedEffect(chapter.id) { audio.playChapter(chapter.id) }
     LaunchedEffect(progress.audioMuted) { audio.setMuted(progress.audioMuted) }
+    LaunchedEffect(progress.musicVolume) { audio.setMusicVolume(progress.musicVolume) }
+    LaunchedEffect(progress.ambienceVolume) { audio.setAmbienceVolume(progress.ambienceVolume) }
+    LaunchedEffect(progress.musicMuted) { audio.setMusicMuted(progress.musicMuted) }
+    LaunchedEffect(progress.ambienceMuted) { audio.setAmbienceMuted(progress.ambienceMuted) }
     LaunchedEffect(scene.id) { audio.duckForCaption() }
     LaunchedEffect(chapter.id) {
         if (chapter.id == 7) {
@@ -317,6 +349,10 @@ fun StoryPlayer(
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { showAudioSettings = true },
+                    modifier = Modifier.semantics { contentDescription = "Open story music and ambience settings" }) {
+                    Text("MIX", color = Color(0xFFFFE4B1), fontSize = 10.sp)
+                }
                 TextButton(onClick = { showChapterPicker = true },
                     modifier = Modifier.semantics { contentDescription = "Choose an unlocked story chapter" }) {
                     Text("CHAPTERS", color = Color(0xFFFFE4B1), fontSize = 10.sp)
@@ -396,6 +432,45 @@ fun StoryPlayer(
                 }
             }
         }
+    }
+
+
+    if (showAudioSettings) {
+        AlertDialog(
+            onDismissRequest = { showAudioSettings = false },
+            containerColor = Color(0xFF211D1B),
+            title = { Text("STORY SOUND", color = Color(0xFFF2A93B)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("MUSIC", color = Color(0xFFFFF6E5), fontWeight = FontWeight.Bold)
+                    Slider(value = editMusicVolume, onValueChange = { editMusicVolume = it },
+                        onValueChangeFinished = { scope.launch { store.setVolumes(editMusicVolume, editAmbienceVolume) } },
+                        valueRange = 0f..1f)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Mute music", color = Color(0xFFFFF6E5), modifier = Modifier.weight(1f))
+                        Switch(checked = progress.musicMuted, onCheckedChange = {
+                            scope.launch { store.setChannelMuted(StoryAudioChannel.MUSIC, it) }
+                        })
+                    }
+                    Divider(color = Color(0x55F2A93B))
+                    Text("AMBIENCE & EFFECTS", color = Color(0xFFFFF6E5), fontWeight = FontWeight.Bold)
+                    Slider(value = editAmbienceVolume, onValueChange = { editAmbienceVolume = it },
+                        onValueChangeFinished = { scope.launch { store.setVolumes(editMusicVolume, editAmbienceVolume) } },
+                        valueRange = 0f..1f)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Mute ambience & effects", color = Color(0xFFFFF6E5), modifier = Modifier.weight(1f))
+                        Switch(checked = progress.ambienceMuted, onCheckedChange = {
+                            scope.launch { store.setChannelMuted(StoryAudioChannel.AMBIENCE_SFX, it) }
+                        })
+                    }
+                    Text("Master mute is controlled by the speaker button at the top of the story.",
+                        color = Color(0xFFBDB3A7), fontSize = 11.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAudioSettings = false }) { Text("DONE", color = Color(0xFFF2A93B)) }
+            }
+        )
     }
 
     if (showChapterPicker) {
