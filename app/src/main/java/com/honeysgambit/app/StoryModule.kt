@@ -19,6 +19,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -567,9 +569,13 @@ fun StoryPlayer(
                     Text("SKIP", color = Color(0xFFFFE4B1), fontSize = 12.sp, letterSpacing = 1.5.sp)
                 }
             }
-            Spacer(Modifier.weight(1f))
-            Column(Modifier.fillMaxWidth().background(Color(0xD91A1718), RoundedCornerShape(16.dp))
-                .border(1.dp, Color(0x66F2A93B), RoundedCornerShape(16.dp)).padding(18.dp)) {
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Spacer(Modifier.height(12.dp))
+                Column(Modifier.fillMaxWidth().background(Color(0xD91A1718), RoundedCornerShape(16.dp))
+                    .border(1.dp, Color(0x66F2A93B), RoundedCornerShape(16.dp)).padding(18.dp)) {
                 Text("CHAPTER ${chapter.id} OF 7", color = Color(0xFFF2A93B), fontSize = 9.sp, letterSpacing = 2.sp)
                 Text(chapter.title, color = Color(0xFFFFF6E5), fontSize = 23.sp, fontWeight = FontWeight.SemiBold,
                     fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
@@ -645,8 +651,8 @@ fun StoryPlayer(
                         }
                     }
                 }
+                Spacer(Modifier.height(12.dp))
             }
-            Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = {
                     chapterIndex = 0
