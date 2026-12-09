@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -334,38 +335,42 @@ private fun HoneycombSplashScreen(onFinished: () -> Unit) {
         kotlinx.coroutines.delay(2_000L)
         onFinished()
     }
-    Box(
-        Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF35232A), Color(0xFF15151B), Color(0xFF090A0F)))
-        ),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(Modifier.size(220.dp)) {
-            val radius = size.minDimension * .12f
-            for (row in -1..1) for (col in -1..1) {
-                val cx = size.width * .5f + col.toFloat() * radius * 1.72f + if (row % 2 == 0) 0f else radius * .86f
-                val cy = size.height * .5f + row.toFloat() * radius * 1.5f
-                val hex = Path()
-                for (side in 0..5) {
-                    val angle = Math.PI / 3.0 * side
-                    val point = Offset(
-                        cx + kotlin.math.cos(angle).toFloat() * radius,
-                        cy + kotlin.math.sin(angle).toFloat() * radius
-                    )
-                    if (side == 0) hex.moveTo(point.x, point.y) else hex.lineTo(point.x, point.y)
-                }
-                hex.close()
-                drawPath(hex, Gold.copy(alpha = .65f), style = Stroke(width = 2.2f))
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Image(
+            painter = androidx.compose.ui.res.painterResource(id = R.drawable.splash_bg),
+            contentDescription = "Honey's Gambit opening screen",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        )
+        // Gentle fade-in branding layered over the uploaded artwork.
+        var visible by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { visible = true }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.graphicsLayer {
+                alpha = if (visible) 1f else 0f
             }
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("♛", color = Color(0xFFFFE5B6), fontSize = 82.sp,
-                style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Gold.copy(alpha = .55f), Offset.Zero, 18f)))
-            Spacer(Modifier.height(14.dp))
-            Text("HONEY'S GAMBIT", color = Ivory, fontSize = 21.sp,
-                fontWeight = FontWeight.ExtraBold, letterSpacing = 2.4.sp)
-            Spacer(Modifier.height(6.dp))
-            Text("Love at First Checkmate.", color = Gold, fontSize = 11.sp, letterSpacing = 1.2.sp)
+        ) {
+            Text(
+                "HONEY'S GAMBIT",
+                color = Color(0xFFFFF8EE),
+                fontSize = 21.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = 2.4.sp,
+                style = androidx.compose.ui.text.TextStyle(
+                    shadow = Shadow(Color.Black.copy(alpha = .55f), Offset(0f, 2f), 8f)
+                )
+            )
+            Spacer(Modifier.height(7.dp))
+            Text(
+                "Love at First Checkmate",
+                color = Color(0xFFFFE0AC),
+                fontSize = 12.sp,
+                letterSpacing = 1.1.sp,
+                style = androidx.compose.ui.text.TextStyle(
+                    shadow = Shadow(Color.Black.copy(alpha = .55f), Offset(0f, 1f), 6f)
+                )
+            )
         }
     }
 }
