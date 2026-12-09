@@ -143,6 +143,18 @@ class StoryAudioController(context: Context) {
         preloadedMusicIndex = index
     }
 
+    fun playAnniversaryRain() {
+        scope.launch {
+            val uri = rawUri("story_ambience_ch01") ?: return@launch
+            ambienceBaseVolume = .20f
+            ambiencePlayer.repeatMode = Player.REPEAT_MODE_ONE
+            ambiencePlayer.setMediaItem(MediaItem.fromUri(uri))
+            ambiencePlayer.prepare()
+            ambiencePlayer.playWhenReady = true
+            applyVolumes()
+        }
+    }
+
     fun playEffect(resourceName: String) {
         if (muted || ambienceMuted) return
         val uri = rawUri(resourceName) ?: return
