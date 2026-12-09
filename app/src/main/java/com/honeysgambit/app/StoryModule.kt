@@ -220,7 +220,8 @@ fun StoryPlayer(
     var chapterIndex by remember { mutableIntStateOf(0) }
     var sceneIndex by remember { mutableIntStateOf(0) }
     var thirdMoveRevealed by remember { mutableStateOf(false) }
-    var transitionPulse by remember { mutableFloatStateOf(0f) }
+    var replayPly by remember { mutableIntStateOf(4) }
+    val replayFrames = remember { buildGambitReplayFrames() }
 
     val chapter = storyChapters[chapterIndex]
     val scene = chapter.scenes[sceneIndex]
@@ -287,8 +288,18 @@ fun StoryPlayer(
                     textAlign = TextAlign.Start)
                 if (chapter.id == 5) {
                     Spacer(Modifier.height(14.dp))
+                    StoryReplayBoard(fen = replayFrames[replayPly].fen, moveLabel = replayFrames[replayPly].san)
+                    Spacer(Modifier.height(12.dp))
                     if (!thirdMoveRevealed) {
-                        Button(onClick = { thirdMoveRevealed = true },
+                        Button(onClick = {
+                            scope.launch {
+                                for (ply in 5..6) {
+                                    kotlinx.coroutines.delay(850)
+                                    replayPly = ply
+                                }
+                                thirdMoveRevealed = true
+                            }
+                        },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF2A93B), contentColor = Color(0xFF3B2412))) {
                             Text("WATCH THE THIRD MOVE", fontWeight = FontWeight.Bold)
@@ -310,6 +321,7 @@ fun StoryPlayer(
                     chapterIndex = 0
                     sceneIndex = 0
                     thirdMoveRevealed = false
+                    replayPly = 4
                     scope.launch { store.resetPlayback() }
                 }, modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF3B2412)),
@@ -408,6 +420,47 @@ private fun StorySceneArtwork(
                 androidx.compose.ui.geometry.Size(w * .19f, h * .34f))
             drawOval(Color(0xFF6B4A2E), Offset(centerX + w * .135f, baseY - h * .245f),
                 androidx.compose.ui.geometry.Size(w * .07f, h * .018f))
+        }
+    }
+}
+
+ 
+@Composable
+private fun StoryReplayBoard(fen: String, moveLabel: String) {
+    val board = remember(fen) { Board().apply { loadFromFen(fen) } }
+    Column(
+        Modifier.fillMaxWidth().background(Color(0xFF211D1B), RoundedCornerShape(10.dp)).padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("THE REMEMBERED OPENING  ·  $moveLabel", color = Color(0xFFF2A93B),
+            fontSize = 8.sp, letterSpacing = 1.sp)
+        Spacer(Modifier.height(6.dp))
+        Column(Modifier.fillMaxWidth().aspectRatio(1f)) {
+            repeat(8) { row ->
+                Row(Modifier.weight(1f)) {
+                    repeat(8) { col ->
+                        val square = Square.valueOf("${('A'.code + col).toChar()}${8 - row}")
+                        val piece = board.getPiece(square)
+                        val white = piece.name.startsWith("WHITE")
+                        val glyph = when (piece.name) {
+                            "WHITE_KING" -> "♔"; "WHITE_QUEEN" -> "♕"; "WHITE_ROOK" -> "♖"
+                            "WHITE_BISHOP" -> "♗"; "WHITE_KNIGHT" -> "♘"; "WHITE_PAWN" -> "♙"
+                            "BLACK_KING" -> "♚"; "BLACK_QUEEN" -> "♛"; "BLACK_ROOK" -> "♜"
+                            "BLACK_BISHOP" -> "♝"; "BLACK_KNIGHT" -> "♞"; "BLACK_PAWN" -> "♟"
+                            else -> ""
+                        }
+                        Box(
+                            Modifier.weight(1f).fillMaxHeight()
+                                .background(if ((row + col) % 2 == 0) Color(0xFFE9DFC9) else Color(0xFF806F5B)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (glyph.isNotEmpty()) Text(glyph,
+                                color = if (white) Color(0xFFFFF3D9) else Color(0xFF24211D),
+                                fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                }
+            }
         }
     }
 }
