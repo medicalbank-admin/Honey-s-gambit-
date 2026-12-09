@@ -277,13 +277,21 @@ private fun DrawScope.drawHer(cx: Float, floor: Float, height: Float, scene: Sto
         drawPath(fold, sheen, style = Stroke(width = height * .008f))
     }
 
-    // Sleeves and hands remain covered to the wrists.
-    drawLine(abaya, Offset(cx - height * .075f, shoulderY + height * .035f),
-        Offset(cx - height * .13f, shoulderY + height * .24f), height * .065f, cap = StrokeCap.Round)
-    drawLine(abaya, Offset(cx + height * .075f, shoulderY + height * .035f),
-        Offset(cx + height * .13f, shoulderY + height * .24f), height * .065f, cap = StrokeCap.Round)
-    drawCircle(skin, height * .021f, Offset(cx - height * .13f, shoulderY + height * .255f))
-    drawCircle(skin, height * .021f, Offset(cx + height * .13f, shoulderY + height * .255f))
+    // Abaya sleeves follow the shoulder → elbow → wrist rig; hands emerge only at the cuffs.
+    val leftShoulder = Offset(cx - height * .075f, shoulderY + height * .035f)
+    val rightShoulder = Offset(cx + height * .075f, shoulderY + height * .035f)
+    val leftElbow = Offset(cx - height * .12f, shoulderY + height * .14f)
+    val rightElbow = Offset(cx + height * .12f, shoulderY + height * .14f)
+    val leftWrist = Offset(cx - height * .13f, shoulderY + height * .24f)
+    val rightWrist = Offset(cx + height * .13f, shoulderY + height * .24f)
+    drawLine(abaya, leftShoulder, leftElbow, height * .065f, cap = StrokeCap.Round)
+    drawLine(abaya, leftElbow, leftWrist, height * .062f, cap = StrokeCap.Round)
+    drawLine(abaya, rightShoulder, rightElbow, height * .065f, cap = StrokeCap.Round)
+    drawLine(abaya, rightElbow, rightWrist, height * .062f, cap = StrokeCap.Round)
+    drawCircle(sheen, height * .032f, leftElbow)
+    drawCircle(sheen, height * .032f, rightElbow)
+    drawCircle(skin, height * .021f, Offset(leftWrist.x, leftWrist.y + height * .015f))
+    drawCircle(skin, height * .021f, Offset(rightWrist.x, rightWrist.y + height * .015f))
 
     // Optional quiet honey-gold embroidery at cuffs and hem.
     drawLine(gold.copy(alpha = .72f), Offset(cx - height * .15f, shoulderY + height * .22f),
