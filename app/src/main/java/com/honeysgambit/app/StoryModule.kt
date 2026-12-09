@@ -110,6 +110,7 @@ class StoryProgressStore(private val context: Context) {
         val seen = booleanPreferencesKey("story_seen")
         val chapter = intPreferencesKey("last_chapter")
         val unlocked = stringSetPreferencesKey("unlocked_chapters")
+        val completedMatchIds = stringSetPreferencesKey("completed_match_ids")
         val muted = booleanPreferencesKey("audio_muted")
         val musicVolume = floatPreferencesKey("music_volume")
         val ambienceVolume = floatPreferencesKey("ambience_volume")
@@ -154,9 +155,14 @@ class StoryProgressStore(private val context: Context) {
             else it[Keys.ambienceMuted] = muted
         }
     }
-    suspend fun recordCompletedGame(result: StoryGameResult) {
+    suspend fun recordCompletedGame(result: StoryGameResult, matchId: String? = null) {
         if (result == StoryGameResult.ABANDONED) return
         context.storyDataStore.edit { prefs ->
+            if (!matchId.isNullOrBlank()) {
+                val completed = prefs[Keys.completedMatchIds] ?: emptySet()
+                if (matchId in completed) return@edit
+                prefs[Keys.completedMatchIds] = completed + matchId
+            }
             val count = (prefs[Keys.games] ?: 0) + 1
             prefs[Keys.games] = count
             val unlocked = (prefs[Keys.unlocked] ?: setOf("1", "2", "3", "4")).toMutableSet()
