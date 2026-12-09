@@ -508,19 +508,7 @@ private fun StorySceneArtwork(
             }
             else -> Unit
         }
-        // Abstract silhouettes are intentionally understated until the authored rigs are installed.
-        if (background != StoryBackground.HONEYCOMB) {
-            val centerX = w * .5f
-            val baseY = h * .69f
-            drawCircle(Color(0xFF1C1410), w * .055f, Offset(centerX - w * .16f, baseY - h * .22f))
-            drawRect(Color(0xFF2E2A28), Offset(centerX - w * .23f, baseY - h * .16f),
-                androidx.compose.ui.geometry.Size(w * .14f, h * .25f))
-            drawCircle(Color(0xFF0E0C0B), w * .06f, Offset(centerX + w * .17f, baseY - h * .23f))
-            drawOval(Color(0xFF0E0C0B), Offset(centerX + w * .08f, baseY - h * .18f),
-                androidx.compose.ui.geometry.Size(w * .19f, h * .34f))
-            drawOval(Color(0xFF6B4A2E), Offset(centerX + w * .135f, baseY - h * .245f),
-                androidx.compose.ui.geometry.Size(w * .07f, h * .018f))
-        }
+        drawStoryCharacterRigs(background, rainOffset / 36f)
     }
 }
 
