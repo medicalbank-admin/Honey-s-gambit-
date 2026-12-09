@@ -176,6 +176,8 @@ class StoryProgressStore(private val context: Context) {
     }
 }
 
+const val CINEMATIC_CHECKMATE_FEN = "8/8/8/8/8/2k5/1q6/K7 w - - 0 1"
+
 const val HONEYS_GAMBIT_PGN = """
 [Event "The Gambit"]
 [Date "2021.11.14"]
@@ -423,6 +425,12 @@ fun StoryPlayer(
                 Spacer(Modifier.height(10.dp))
                 Text(scene.caption, color = Color(0xFFFFF6E5), fontSize = 15.sp, lineHeight = 23.sp,
                     textAlign = TextAlign.Start)
+                if (chapter.id == 6) {
+                    Spacer(Modifier.height(12.dp))
+                    StoryReplayBoard(fen = CINEMATIC_CHECKMATE_FEN, moveLabel = "CINEMATIC RECONSTRUCTION · CHECKMATE")
+                    Text("This final position is a cinematic illustration, not a record of the original game's remaining moves.",
+                        color = Color(0xFFBDB3A7), fontSize = 10.sp, lineHeight = 14.sp)
+                }
                 if (chapter.id == 7) {
                     Text("HONEY'S GAMBIT", color = Color(0xFFF2A93B), fontSize = 25.sp,
                         fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp, textAlign = TextAlign.Center,
