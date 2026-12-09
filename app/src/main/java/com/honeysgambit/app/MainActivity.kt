@@ -481,13 +481,23 @@ private fun PlayerAvatar(initials: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun StartupAnimation(durationMillis: Long = 2300L, onFinished: () -> Unit) {
+private fun StartupAnimation(
+    durationMillis: Long = 2300L,
+    audio: StoryAudioController,
+    playRain: Boolean,
+    onFinished: () -> Unit
+) {
     var visible by remember { mutableStateOf(false) }
     val transition = rememberInfiniteTransition(label = "startup")
     val glow by transition.animateFloat(.25f, .9f,
         infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "startupGlow")
     val scale by animateFloatAsState(if (visible) 1f else .72f, tween(900, easing = FastOutSlowInEasing), label = "startupScale")
-    LaunchedEffect(Unit) { visible = true; kotlinx.coroutines.delay(durationMillis); onFinished() }
+    LaunchedEffect(Unit) {
+        if (playRain) audio.playAnniversaryRain()
+        visible = true
+        kotlinx.coroutines.delay(durationMillis)
+        onFinished()
+    }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3A202A), Color(0xFF12121A), Color(0xFF080A10)))),
         contentAlignment = Alignment.Center) {
         Box(Modifier.size(260.dp).background(Brush.radialGradient(listOf(Gold.copy(alpha = glow * .35f), Color.Transparent)), RoundedCornerShape(50)))
@@ -1022,6 +1032,8 @@ private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Mo
 private fun HoneyGambitApp(initialInviteCode: String = "") {
     val context = LocalContext.current
     val storyStore = remember(context) { StoryProgressStore(context) }
+    val storyAudio = remember(context) { StoryAudioController(context) }
+    DisposableEffect(storyAudio) { onDispose { storyAudio.release() } }
     val storyProgress by storyStore.progress.collectAsState(initial = StoryProgress())
     val anniversaryToday = remember { isStoryAnniversaryToday() }
     var anniversaryDismissed by remember { mutableStateOf(false) }
@@ -1197,17 +1209,20 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
             if (!startupComplete) {
                 StartupAnimation(
                     durationMillis = if (storyProgress.storySeen) 4000L else 2000L,
+                    audio = storyAudio,
+                    playRain = !storyProgress.storySeen,
                     onFinished = { startupComplete = true }
                 )
             } else if (!storyProgress.storySeen && !storyDismissed) {
-                StoryPlayer(store = storyStore, onContinueToPlay = { storyDismissed = true })
+                StoryPlayer(store = storyStore, audio = storyAudio, onContinueToPlay = { storyDismissed = true })
             } else if (anniversaryToday && !anniversaryDismissed) {
                 StoryAnniversaryCard(
+                    audio = storyAudio,
                     onReplay = { anniversaryDismissed = true; showStoryFromMenu = true },
                     onContinue = { anniversaryDismissed = true }
                 )
             } else if (showStoryFromMenu) {
-                StoryPlayer(store = storyStore, onContinueToPlay = { showStoryFromMenu = false })
+                StoryPlayer(store = storyStore, audio = storyAudio, onContinueToPlay = { showStoryFromMenu = false })
             } else if (!authenticated) {
                 EmailAuthScreen(onAuthenticated = { profileLoaded = false; authenticated = true })
             } else if (!profileLoaded) {
