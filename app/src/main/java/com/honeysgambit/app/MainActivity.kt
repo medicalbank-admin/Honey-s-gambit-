@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Menu
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -1090,7 +1091,9 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         appLifecycleOwner.lifecycle.addObserver(observer)
         onDispose { appLifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val storyProgress by storyStore.progress.collectAsState(initial = null)
+    val storyProgress by storyStore.progress.collectAsState(initial = StoryProgress())
+    var persistedStoryProgress by remember { mutableStateOf<StoryProgress?>(null) }
+    LaunchedEffect(storyStore) { persistedStoryProgress = storyStore.progress.first() }
     val anniversaryToday = remember { isStoryAnniversaryToday() }
     var anniversaryDismissed by remember { mutableStateOf(false) }
     var storyDismissed by remember { mutableStateOf(false) }
@@ -1263,16 +1266,16 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         onBackground = Ivory, onSurface = Ivory
     )) {
         Surface(Modifier.fillMaxSize(), color = Night) {
-            if (storyProgress == null) {
+            if (persistedStoryProgress == null) {
                 StartupLoadingScreen()
             } else if (!startupComplete) {
                 StartupAnimation(
-                    durationMillis = if (storyProgress.storySeen) 4000L else 2000L,
+                    durationMillis = if (persistedStoryProgress?.storySeen == true) 4000L else 2000L,
                     audio = storyAudio,
-                    playRain = !storyProgress.storySeen,
+                    playRain = persistedStoryProgress?.storySeen != true,
                     onFinished = { startupComplete = true }
                 )
-            } else if (!storyProgress.storySeen && !storyDismissed) {
+            } else if (persistedStoryProgress?.storySeen != true && !storyDismissed) {
                 StoryPlayer(store = storyStore, audio = storyAudio, onContinueToPlay = { storyDismissed = true })
             } else if (anniversaryToday && !anniversaryDismissed) {
                 StoryAnniversaryCard(
