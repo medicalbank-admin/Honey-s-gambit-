@@ -33,6 +33,8 @@ class StoryAudioController(context: Context) {
     private var musicBaseVolume = 0.82f
     private var ambienceBaseVolume = 0.62f
     private var muted = false
+    private var musicMuted = false
+    private var ambienceMuted = false
     private var musicPosition = 0L
     private var ambiencePosition = 0L
     private var stopped = false
@@ -48,6 +50,16 @@ class StoryAudioController(context: Context) {
         applyVolumes()
     }
 
+    fun setMusicMuted(value: Boolean) {
+        musicMuted = value
+        applyVolumes()
+    }
+
+    fun setAmbienceMuted(value: Boolean) {
+        ambienceMuted = value
+        applyVolumes()
+    }
+
     fun setMusicVolume(value: Float) {
         musicBaseVolume = value.coerceIn(0f, 1f)
         applyVolumes()
@@ -59,10 +71,11 @@ class StoryAudioController(context: Context) {
     }
 
     private fun applyVolumes() {
-        val scale = if (muted) 0f else 1f
-        musicPlayers.forEach { it.volume = musicBaseVolume * scale }
-        ambiencePlayer.volume = ambienceBaseVolume * scale
-        effectPlayer.volume = if (muted) 0f else 1f
+        val musicScale = if (muted || musicMuted) 0f else 1f
+        val ambienceScale = if (muted || ambienceMuted) 0f else 1f
+        musicPlayers.forEach { it.volume = musicBaseVolume * musicScale }
+        ambiencePlayer.volume = ambienceBaseVolume * ambienceScale
+        effectPlayer.volume = if (muted || ambienceMuted) 0f else 1f
     }
 
     fun playChapter(chapter: Int, restart: Boolean = false) {
@@ -106,7 +119,7 @@ class StoryAudioController(context: Context) {
     }
 
     fun playEffect(resourceName: String) {
-        if (muted) return
+        if (muted || ambienceMuted) return
         val uri = rawUri(resourceName) ?: return
         effectPlayer.stop()
         effectPlayer.clearMediaItems()
@@ -117,9 +130,10 @@ class StoryAudioController(context: Context) {
 
     fun duckForCaption(durationMillis: Long = 1500L) {
         scope.launch {
-            val scale = if (muted) 0f else 1f
-            musicPlayers.forEach { it.volume = musicBaseVolume * .72f * scale }
-            ambiencePlayer.volume = ambienceBaseVolume * .72f * scale
+            val musicScale = if (muted || musicMuted) 0f else 1f
+            val ambienceScale = if (muted || ambienceMuted) 0f else 1f
+            musicPlayers.forEach { it.volume = musicBaseVolume * .72f * musicScale }
+            ambiencePlayer.volume = ambienceBaseVolume * .72f * ambienceScale
             delay(durationMillis)
             applyVolumes()
         }
