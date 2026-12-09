@@ -254,7 +254,7 @@ private val storyChapters = listOf(
     ), UnlockCondition.GamesPlayed(10))
 )
 
-private fun systemReduceMotion(context: Context): Boolean = runCatching {
+internal fun systemReduceMotion(context: Context): Boolean = runCatching {
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 }.getOrDefault(false)
 
