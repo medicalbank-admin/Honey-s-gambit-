@@ -856,7 +856,7 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                 gameResult.startsWith(myColor) -> StoryGameResult.WIN
                 else -> StoryGameResult.LOSS
             }
-            storyStore.recordCompletedGame(result)
+            storyStore.recordCompletedGame(result, matchId = roomCode)
         }
     }
     val legalMoves = remember(positionVersion) { board.legalMoves() }
