@@ -25,7 +25,7 @@ class StoryAudioController(context: Context) {
         ExoPlayer.Builder(appContext).build()
     )
     private val ambiencePlayer = ExoPlayer.Builder(appContext).build()
-    private val effectPlayer = ExoPlayer.Builder(appContext).build()
+    private val effectPlayers = mutableMapOf<String, ExoPlayer>()
 
     private var activeMusic = 0
     private var currentMusicName = ""
@@ -78,7 +78,7 @@ class StoryAudioController(context: Context) {
         val ambienceScale = if (muted || ambienceMuted) 0f else 1f
         musicPlayers.forEach { it.volume = musicBaseVolume * musicScale }
         ambiencePlayer.volume = ambienceBaseVolume * ambienceScale
-        effectPlayer.volume = if (muted || ambienceMuted) 0f else 1f
+        effectPlayers.values.forEach { it.volume = ambienceBaseVolume * ambienceScale }
     }
 
     fun playChapter(chapter: Int, restart: Boolean = false) {
@@ -92,6 +92,7 @@ class StoryAudioController(context: Context) {
                 crossfadeMusic(musicUri, "story_music_ch$suffix", restart)
                 if (chapter < 7) preloadMusic(chapter + 1)
             }
+            preloadEffectsForChapter(chapter)
             if (ambienceUri != null && (restart || currentAmbienceName != "story_ambience_ch$suffix")) {
                 ambiencePlayer.repeatMode = Player.REPEAT_MODE_ONE
                 ambiencePlayer.setMediaItem(MediaItem.fromUri(ambienceUri))
@@ -167,14 +168,38 @@ class StoryAudioController(context: Context) {
         }
     }
 
+    private fun preloadEffectsForChapter(chapter: Int) {
+        val names = when (chapter) {
+            2 -> listOf("story_sfx_page_turn")
+            3 -> listOf("story_sfx_wood_click")
+            4 -> listOf("story_sfx_clock_tick")
+            5 -> listOf("story_sfx_queen_slide", "story_sfx_queen_capture_chime", "story_sfx_gentle_exhale")
+            6 -> listOf("story_sfx_final_piece")
+            7 -> listOf("story_sfx_honey_drop")
+            else -> emptyList()
+        }
+        names.forEach { name ->
+            if (effectPlayers.containsKey(name)) return@forEach
+            val uri = rawUri(name) ?: return@forEach
+            val player = ExoPlayer.Builder(appContext).build()
+            player.volume = 0f
+            player.setMediaItem(MediaItem.fromUri(uri))
+            player.prepare()
+            effectPlayers[name] = player
+        }
+    }
+
     fun playEffect(resourceName: String) {
         if (muted || ambienceMuted) return
         val uri = rawUri(resourceName) ?: return
-        effectPlayer.stop()
-        effectPlayer.clearMediaItems()
-        effectPlayer.setMediaItem(MediaItem.fromUri(uri))
-        effectPlayer.prepare()
-        effectPlayer.playWhenReady = true
+        val player = effectPlayers.getOrPut(resourceName) { ExoPlayer.Builder(appContext).build() }
+        if (player.mediaItemCount == 0) {
+            player.setMediaItem(MediaItem.fromUri(uri))
+            player.prepare()
+        }
+        player.seekTo(0L)
+        player.volume = if (muted || ambienceMuted) 0f else ambienceBaseVolume
+        player.playWhenReady = true
     }
 
     fun duckForCaption(durationMillis: Long = 1500L) {
@@ -212,7 +237,7 @@ class StoryAudioController(context: Context) {
         ambiencePosition = ambiencePlayer.currentPosition.coerceAtLeast(0L)
         musicPlayers.forEach { it.pause() }
         ambiencePlayer.pause()
-        effectPlayer.pause()
+        effectPlayers.values.forEach { it.pause() }
     }
 
     fun resume() {
@@ -246,6 +271,7 @@ class StoryAudioController(context: Context) {
         scope.cancel()
         musicPlayers.forEach { it.release() }
         ambiencePlayer.release()
-        effectPlayer.release()
+        effectPlayers.values.forEach { it.release() }
+        effectPlayers.clear()
     }
 }
