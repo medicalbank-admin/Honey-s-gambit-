@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-internal fun EmailAuthScreen(onAuthenticated: () -> Unit) {
+internal fun EmailAuthScreen(onAuthenticated: () -> Unit, onGuestMode: () -> Unit) {
     var registering by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -103,6 +103,15 @@ internal fun EmailAuthScreen(onAuthenticated: () -> Unit) {
         }
         TextButton(onClick = { registering = !registering; error = ""; info = "" }) {
             Text(if (registering) "Already registered? Sign in" else "New to Honey's Gambit? Create an account", color = gold)
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onGuestMode,
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, gold),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = ivory)
+        ) {
+            Text("CONTINUE AS GUEST", fontWeight = FontWeight.Bold)
         }
         if (info.isNotBlank()) Text(info, color = Color(0xFF9FD6A4), fontSize = 12.sp, textAlign = TextAlign.Center)
         if (error.isNotBlank()) Text(error, color = Color(0xFFFF8F8F), fontSize = 12.sp, textAlign = TextAlign.Center)
