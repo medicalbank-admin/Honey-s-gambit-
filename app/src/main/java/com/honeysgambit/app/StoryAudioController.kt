@@ -30,6 +30,8 @@ class StoryAudioController(context: Context) {
     private var activeMusic = 0
     private var currentMusicName = ""
     private var currentAmbienceName = ""
+    private var preloadedMusicName = ""
+    private var preloadedMusicIndex = -1
     private var musicBaseVolume = 0.82f
     private var ambienceBaseVolume = 0.62f
     private var muted = false
@@ -83,7 +85,10 @@ class StoryAudioController(context: Context) {
             val suffix = chapter.toString().padStart(2, '0')
             val musicUri = rawUri("story_music_ch$suffix")
             val ambienceUri = rawUri("story_ambience_ch$suffix")
-            if (musicUri != null) crossfadeMusic(musicUri, "story_music_ch$suffix", restart)
+            if (musicUri != null) {
+                crossfadeMusic(musicUri, "story_music_ch$suffix", restart)
+                if (chapter < 7) preloadMusic(chapter + 1)
+            }
             if (ambienceUri != null && (restart || currentAmbienceName != "story_ambience_ch$suffix")) {
                 ambiencePlayer.repeatMode = Player.REPEAT_MODE_ONE
                 ambiencePlayer.setMediaItem(MediaItem.fromUri(ambienceUri))
@@ -101,13 +106,19 @@ class StoryAudioController(context: Context) {
         val nextIndex = 1 - activeMusic
         val next = musicPlayers[nextIndex]
         next.volume = 0f
-        next.setMediaItem(MediaItem.fromUri(uri))
-        next.prepare()
+        if (preloadedMusicName != resourceName || preloadedMusicIndex != nextIndex || restart) {
+            next.setMediaItem(MediaItem.fromUri(uri))
+            next.prepare()
+        } else {
+            next.seekTo(0L)
+        }
+        preloadedMusicName = ""
+        preloadedMusicIndex = -1
         next.playWhenReady = !stopped
         val steps = 26
         for (step in 0..steps) {
             val fraction = step.toFloat() / steps
-            val scale = if (muted) 0f else 1f
+            val scale = if (muted || musicMuted) 0f else 1f
             current.volume = musicBaseVolume * (1f - fraction) * scale
             next.volume = musicBaseVolume * fraction * scale
             delay(25)
@@ -116,6 +127,20 @@ class StoryAudioController(context: Context) {
         current.clearMediaItems()
         activeMusic = nextIndex
         currentMusicName = resourceName
+    }
+
+    private suspend fun preloadMusic(chapter: Int) {
+        val suffix = chapter.toString().padStart(2, '0')
+        val name = "story_music_ch$suffix"
+        if (currentMusicName == name || preloadedMusicName == name) return
+        val uri = rawUri(name) ?: return
+        val index = 1 - activeMusic
+        val player = musicPlayers[index]
+        player.volume = 0f
+        player.setMediaItem(MediaItem.fromUri(uri))
+        player.prepare()
+        preloadedMusicName = name
+        preloadedMusicIndex = index
     }
 
     fun playEffect(resourceName: String) {
