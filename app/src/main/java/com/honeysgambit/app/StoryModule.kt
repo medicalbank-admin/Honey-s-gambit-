@@ -336,7 +336,10 @@ fun StoryPlayer(
         }
     }
 
-    LaunchedEffect(chapter.id) { audio.playChapter(chapter.id) }
+    LaunchedEffect(chapter.id) {
+        audio.resume()
+        audio.playChapter(chapter.id)
+    }
     LaunchedEffect(progress.audioMuted) { audio.setMuted(progress.audioMuted) }
     LaunchedEffect(progress.musicVolume) { audio.setMusicVolume(progress.musicVolume) }
     LaunchedEffect(progress.ambienceVolume) { audio.setAmbienceVolume(progress.ambienceVolume) }
