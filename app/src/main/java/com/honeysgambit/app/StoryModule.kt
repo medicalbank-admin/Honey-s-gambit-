@@ -216,31 +216,40 @@ fun buildGambitReplayFrames(): List<ReplayFrame> {
 private val storyChapters = listOf(
     StoryChapter(1, "14 November 2021", 20, listOf(
         StoryScene("first_sighting", 20_000, "14 November 2021. It was raining. I saw her for the first time. I didn't say a word.",
-            "STILL_IN_RAIN", "WALK_PAST", StoryBackground.RAIN_CORRIDOR)
+            "STILL_IN_RAIN", "WALK_PAST", StoryBackground.RAIN_CORRIDOR,
+            listOf(AudioCue("story_music_ch01", StoryAudioChannel.MUSIC), AudioCue("story_ambience_ch01", StoryAudioChannel.AMBIENCE_SFX)))
     ), UnlockCondition.Always),
     StoryChapter(2, "The Months of Silence", 20, listOf(
         StoryScene("months_silence", 20_000, "For months, I found reasons to be near her. Never the courage to speak.",
-            "HALF_WAVE_THEN_DROP", "WALK_PAST", StoryBackground.CALENDAR_COURTYARD)
+            "HALF_WAVE_THEN_DROP", "WALK_PAST", StoryBackground.CALENDAR_COURTYARD,
+            listOf(AudioCue("story_music_ch02", StoryAudioChannel.MUSIC), AudioCue("story_ambience_ch02", StoryAudioChannel.AMBIENCE_SFX)))
     ), UnlockCondition.Always),
     StoryChapter(3, "The Board in the Hostel", 15, listOf(
         StoryScene("hostel_board", 15_000, "Then one evening — she was playing chess.",
-            "HESITATE_THEN_APPROACH", "SIT_AND_PLAY", StoryBackground.HOSTEL_CHESS)
+            "HESITATE_THEN_APPROACH", "SIT_AND_PLAY", StoryBackground.HOSTEL_CHESS,
+            listOf(AudioCue("story_music_ch03", StoryAudioChannel.MUSIC), AudioCue("story_ambience_ch03", StoryAudioChannel.AMBIENCE_SFX)))
     ), UnlockCondition.Always),
     StoryChapter(4, "The Challenge", 15, listOf(
         StoryScene("the_challenge", 15_000, "'Fancy a game?' She smiled. 'You're on.'",
-            "GESTURE_TO_CHAIR", "AMUSED_AND_SLIDE_BOARD", StoryBackground.CHALLENGE)
+            "GESTURE_TO_CHAIR", "AMUSED_AND_SLIDE_BOARD", StoryBackground.CHALLENGE,
+            listOf(AudioCue("story_music_ch04", StoryAudioChannel.MUSIC), AudioCue("story_ambience_ch04", StoryAudioChannel.AMBIENCE_SFX)))
     ), UnlockCondition.Always),
     StoryChapter(5, "The Gambit", 35, listOf(
         StoryScene("queen_sacrifice", 35_000, "On move three, I gave away my queen. Not because I had to — because I wanted her to win.",
-            "SACRIFICE_QUEEN", "CAPTURE_QUEEN", StoryBackground.GAMBIT_BOARD)
+            "SACRIFICE_QUEEN", "CAPTURE_QUEEN", StoryBackground.GAMBIT_BOARD,
+            listOf(AudioCue("story_music_ch05", StoryAudioChannel.MUSIC), AudioCue("story_ambience_ch05", StoryAudioChannel.AMBIENCE_SFX),
+                AudioCue("story_sfx_queen_capture_chime", StoryAudioChannel.AMBIENCE_SFX, exclusive = true)))
     ), UnlockCondition.FirstGamePlayed),
     StoryChapter(6, "Checkmate, Willingly", 20, listOf(
         StoryScene("cinematic_continuation", 20_000, "I lost the game. I won something far better.",
-            "QUIET_EXHALE", "WARM_GAZE_AND_SETTLE", StoryBackground.CHECKMATE)
+            "QUIET_EXHALE", "WARM_GAZE_AND_SETTLE", StoryBackground.CHECKMATE,
+            listOf(AudioCue("story_music_ch06", StoryAudioChannel.MUSIC), AudioCue("story_ambience_ch06", StoryAudioChannel.AMBIENCE_SFX)))
     ), UnlockCondition.FirstWinOrLoss),
     StoryChapter(7, "Honey's Gambit", 20, listOf(
         StoryScene("title_card", 20_000, "For my wife — the queen I'd sacrifice again, every time.",
-            "TITLE_SILHOUETTE", "TITLE_SILHOUETTE", StoryBackground.HONEYCOMB)
+            "TITLE_SILHOUETTE", "TITLE_SILHOUETTE", StoryBackground.HONEYCOMB,
+            listOf(AudioCue("story_music_ch07", StoryAudioChannel.MUSIC), AudioCue("story_ambience_ch07", StoryAudioChannel.AMBIENCE_SFX),
+                AudioCue("story_sfx_honey_drop", StoryAudioChannel.AMBIENCE_SFX, exclusive = true)))
     ), UnlockCondition.GamesPlayed(10))
 )
 
