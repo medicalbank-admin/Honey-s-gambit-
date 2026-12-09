@@ -1,12 +1,16 @@
 package com.honeysgambit.app
 
 import android.content.Context
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -216,14 +220,19 @@ fun StoryPlayer(
     onContinueToPlay: () -> Unit
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
+    val audio = remember(context) { StoryAudioController(context) }
     val progress by store.progress.collectAsState(initial = StoryProgress())
     val reduceMotion = remember { systemReduceMotion(context) }
+    var isResumed by remember { mutableStateOf(true) }
     var chapterIndex by remember { mutableIntStateOf(0) }
     var sceneIndex by remember { mutableIntStateOf(0) }
     var thirdMoveRevealed by remember { mutableStateOf(false) }
     var replayPly by remember { mutableIntStateOf(4) }
     var showChapterPicker by remember { mutableStateOf(false) }
+    var sceneRemainingMillis by remember(sceneIndex, chapterIndex) { mutableLongStateOf(0L) }
+    var sceneStartElapsed by remember { mutableLongStateOf(0L) }
     val replayFrames = remember { buildGambitReplayFrames() }
 
     val chapter = storyChapters[chapterIndex]
@@ -232,7 +241,7 @@ fun StoryPlayer(
 
     fun exitStory() {
         scope.launch { store.markSeen() }
-        onContinueToPlay()
+        audio.fadeOutAndPause(600L) { onContinueToPlay() }
     }
 
     fun nextScene() {
@@ -254,10 +263,48 @@ fun StoryPlayer(
         }
     }
 
-    LaunchedEffect(chapterIndex, sceneIndex) {
-        if (chapter.id != 5) {
-            kotlinx.coroutines.delay(scene.durationMillis)
+    LaunchedEffect(chapter.id) { audio.playChapter(chapter.id) }
+    LaunchedEffect(progress.audioMuted) { audio.setMuted(progress.audioMuted) }
+    LaunchedEffect(scene.id) { audio.duckForCaption() }
+    LaunchedEffect(chapter.id) {
+        if (chapter.id == 7) {
+            kotlinx.coroutines.delay(16_500L)
+            audio.playEffect("story_sfx_honey_drop")
+        }
+    }
+    LaunchedEffect(chapterIndex, sceneIndex, isResumed) {
+        if (chapter.id != 5 && isResumed) {
+            if (sceneRemainingMillis <= 0L) sceneRemainingMillis = scene.durationMillis
+            sceneStartElapsed = SystemClock.elapsedRealtime()
+            kotlinx.coroutines.delay(sceneRemainingMillis)
+            sceneStartElapsed = 0L
+            sceneRemainingMillis = 0L
             nextScene()
+        }
+    }
+    DisposableEffect(audio, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    if (sceneStartElapsed > 0L && chapter.id != 5) {
+                        val elapsed = (SystemClock.elapsedRealtime() - sceneStartElapsed).coerceAtLeast(0L)
+                        sceneRemainingMillis = (sceneRemainingMillis - elapsed).coerceAtLeast(0L)
+                        sceneStartElapsed = 0L
+                    }
+                    isResumed = false
+                    audio.pause()
+                }
+                Lifecycle.Event.ON_START -> {
+                    isResumed = true
+                    audio.resume()
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            audio.release()
         }
     }
 
@@ -301,8 +348,15 @@ fun StoryPlayer(
                         Button(onClick = {
                             scope.launch {
                                 for (ply in 5..6) {
+                                    while (!isResumed) kotlinx.coroutines.delay(100)
                                     kotlinx.coroutines.delay(850)
                                     replayPly = ply
+                                    if (ply == 5) audio.playEffect("story_sfx_queen_slide")
+                                    if (ply == 6) {
+                                        audio.playEffect("story_sfx_queen_capture_chime")
+                                        kotlinx.coroutines.delay(350)
+                                        audio.playEffect("story_sfx_gentle_exhale")
+                                    }
                                 }
                                 thirdMoveRevealed = true
                             }
@@ -329,6 +383,7 @@ fun StoryPlayer(
                     sceneIndex = 0
                     thirdMoveRevealed = false
                     replayPly = 4
+                    audio.restartFromBeginning()
                     scope.launch { store.resetPlayback() }
                 }, modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF3B2412)),
