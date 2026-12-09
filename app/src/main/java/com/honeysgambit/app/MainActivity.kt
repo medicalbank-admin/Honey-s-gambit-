@@ -1234,8 +1234,6 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                 }
             } else if (playerProfile == null) {
                 ProfileCompletionScreen(onSaved = { playerProfile = it; profileLoaded = true })
-            } else if (showStorySettings) {
-                StoryAudioSettingsDialog(store = storyStore, audio = storyAudio, onDismiss = { showStorySettings = false })
             } else if (showMenu) {
                 HomeMenu(
                     onPlay = { computerMode = false; resetGame(); showMenu = false },
