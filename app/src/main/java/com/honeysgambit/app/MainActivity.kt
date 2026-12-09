@@ -815,6 +815,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     var whiteSeconds by remember { mutableIntStateOf(300) }
     var blackSeconds by remember { mutableIntStateOf(300) }
     var flagFall by remember { mutableStateOf(false) }
+    var manualGameOver by remember { mutableStateOf<String?>(null) }
     var completedGameRecorded by remember { mutableStateOf(false) }
     var lastMove by remember { mutableStateOf("Your story begins with the first move.") }
     var message by remember { mutableStateOf("White to move") }
@@ -833,7 +834,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         }.toSet()
     }
     val whiteTurn = chess.sideToMove.name == "WHITE"
-    val gameOver = chess.isMated || chess.isStaleMate || chess.isDraw || flagFall
+    val gameOver = chess.isMated || chess.isStaleMate || chess.isDraw || flagFall || manualGameOver != null
 
     fun resetGame() {
         chess.loadFromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
@@ -842,6 +843,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         whiteSeconds = selectedMinutes * 60
         blackSeconds = selectedMinutes * 60
         flagFall = false
+        manualGameOver = null
         completedGameRecorded = false
         positionHistory.clear()
         clockHistory.clear()
@@ -1023,172 +1025,86 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                 LoveDualIntro(onFinished = { showLoveDualIntro = false })
             } else if (onlineRoomCode.isNotBlank()) {
                 OnlineMatchScreen(roomCode = onlineRoomCode, onBack = { onlineRoomCode = ""; showLoveMatch = true })
-            } else Column(
-                modifier = Modifier.fillMaxSize().statusBarsPadding()
-                    .navigationBarsPadding().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        Modifier.size(42.dp).border(1.dp, Gold, RoundedCornerShape(50)),
-                        contentAlignment = Alignment.Center
-                    ) { Text("♛", color = Gold, fontSize = 24.sp) }
-                    Spacer(Modifier.width(11.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("HONEY'S GAMBIT", color = Ivory, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        Text("LOVE AT FIRST CHECKMATE", color = Gold, fontSize = 8.sp, letterSpacing = 2.sp)
-                    }
-                    TextButton(onClick = { showMenu = true }) { Text("MENU", color = Gold, fontSize = 10.sp, letterSpacing = 1.sp) }
-                    IconButton(onClick = { resetGame() }) {
-                        Icon(Icons.Default.Refresh, "New game", tint = Gold)
-                    }
+            } else {
+                val checkedKingSquare = if (chess.isKingAttacked) {
+                    val king = if (whiteTurn) Piece.WHITE_KING else Piece.BLACK_KING
+                    Square.values().firstOrNull { chess.getPiece(it) == king }
+                } else null
+                val gameHeading = when {
+                    chess.isMated -> "CHECKMATE"
+                    chess.isStaleMate || chess.isDraw -> "DRAW"
+                    flagFall -> "TIME OUT"
+                    manualGameOver != null -> manualGameOver!!
+                    else -> "GAME OVER"
                 }
-
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PlayerIdentityCard("YOU · WHITE", playerProfile, Modifier.weight(1f))
-                    PlayerIdentityCard(
-                        if (computerMode) "COMPUTER · BLACK" else "LOCAL PLAYER 2",
-                        if (computerMode) LoveMatchRepository.PlayerProfile("Honey's Gambit AI", "Computer", "AI")
-                        else LoveMatchRepository.PlayerProfile("Player 2", "Local guest", "This device"),
-                        Modifier.weight(1f)
-                    )
+                val gameResult = when {
+                    chess.isMated -> if (whiteTurn) "Black Wins" else "White Wins"
+                    chess.isStaleMate -> "Draw by stalemate"
+                    chess.isDraw -> "Draw"
+                    flagFall -> if (whiteTurn) "Black Wins on time" else "White Wins on time"
+                    manualGameOver != null -> manualGameOver!!
+                    else -> "The game has ended"
                 }
-                Spacer(Modifier.height(12.dp))
-                Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
-                    Text("THE ART OF THE GAME", color = Gold, fontSize = 9.sp, letterSpacing = 2.sp)
-                    Text("Every move tells a story.", color = Ivory, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
-                    Text("A little strategy. A little romance. A timeless game.", color = Color(0xFFAAA69A), fontSize = 11.sp)
-                }
-                Spacer(Modifier.height(18.dp))
-                Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(9.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (whiteTurn) "♔" else "♚", color = Gold, fontSize = 25.sp)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(if (whiteTurn) "White to play" else "Black to play", color = Ivory, fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                        Text(if (computerMode) "You vs computer · You play White" else "Local two-player", color = Color.Gray, fontSize = 10.sp)
-                        Text("WHITE ${clockLabel(whiteSeconds)}   BLACK ${clockLabel(blackSeconds)}", color = Gold, fontSize = 10.sp, letterSpacing = 0.5.sp)
-                        Box {
-                            TextButton(onClick = { clockMenuExpanded = true }, enabled = moves == 0, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp)) {
-                                Text("TIME CONTROL · $selectedMinutes MIN  ▾", color = Gold, fontSize = 9.sp, letterSpacing = 0.8.sp)
-                            }
-                            DropdownMenu(expanded = clockMenuExpanded, onDismissRequest = { clockMenuExpanded = false }) {
-                                listOf(3, 5, 10, 15).forEach { minutes ->
-                                    DropdownMenuItem(
-                                        text = { Text("$minutes minutes") },
-                                        onClick = {
-                                            selectedMinutes = minutes
-                                            whiteSeconds = minutes * 60
-                                            blackSeconds = minutes * 60
-                                            clockMenuExpanded = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Text(message.uppercase(), color = Gold, fontSize = 9.sp, letterSpacing = 1.sp, textAlign = TextAlign.End)
-                }
-                Spacer(Modifier.height(12.dp))
-
-                Column(Modifier.fillMaxWidth().background(Color(0xFF24231D), RoundedCornerShape(7.dp)).padding(7.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        (0..7).forEach { Text(if (flipped) "hgfedcba"[it].toString() else "abcdefgh"[it].toString(), color = Gold, fontSize = 9.sp) }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    repeat(8) { row ->
-                        Row(Modifier.fillMaxWidth()) {
-                            repeat(8) { col ->
-                                val displayIndex = row * 8 + col
-                                val index = if (!flipped) displayIndex else (7 - row) * 8 + (7 - col)
-                                val piece = chess.getPiece(squareAt(index))
-                                val square = squareAt(index)
-                                val isLight = (row + col) % 2 == 0
-                                val squareColor = when {
-                                    selected == index -> Color(0xFFE0BC69)
-                                    square in lastMoveSquares -> if (isLight) Color(0xFFEBD89A) else Color(0xFFB9A16B)
-                                    isLight -> Color(0xFFE9DFC9)
-                                    else -> Color(0xFF806F5B)
-                                }
-                                Box(
-                                    Modifier.weight(1f).aspectRatio(1f).padding(0.5.dp)
-                                        .background(squareColor)
-                                        .clickable(enabled = !gameOver && (!computerMode || whiteTurn)) {
-                                            val target = squareAt(index)
-                                            if (selected == -1) {
-                                                if (piece != Piece.NONE && piece.name.startsWith(if (whiteTurn) "WHITE" else "BLACK")) selected = index
-                                            } else if (selected == index) {
-                                                selected = -1
-                                            } else {
-                                                val from = squareAt(selected)
-                                                val chosenMove = legalMoves.firstOrNull { it.from == from && it.to == target }
-                                                if (chosenMove != null) {
-                                                    positionHistory.add(chess.fen)
-                                                    clockHistory.add(whiteSeconds to blackSeconds)
-                                                    val moveText = "${chosenMove.from.toString().lowercase()}–${chosenMove.to.toString().lowercase()}"
-                                                    moveHistory.add("${if (whiteTurn) "White" else "Black"}: $moveText")
-                                                    chess.doMove(chosenMove)
-                                                    moves++
-                                                    lastMove = moveText
-                                                    selected = -1
-                                                    positionVersion++
-                                                    updateStatus()
-                                                } else if (piece != Piece.NONE && piece.name.startsWith(if (whiteTurn) "WHITE" else "BLACK")) {
-                                                    selected = index
-                                                } else {
-                                                    selected = -1
-                                                }
-                                            }
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (squareAt(index) in destinations) {
-                                        Box(Modifier.size(if (piece == Piece.NONE) 11.dp else 30.dp)
-                                            .border(2.dp, Color(0xFF4B4437).copy(alpha = .72f), RoundedCornerShape(50)))
-                                    }
-                                    if (piece != Piece.NONE) ChessPieceArt(piece, Modifier.fillMaxSize())
-                                }
+                GamePlayScreen(
+                    board = chess,
+                    whiteName = playerProfile?.name ?: "You",
+                    whiteInitials = playerProfile?.initials ?: "Y",
+                    blackName = if (computerMode) "Honey's Gambit AI" else "Player 2",
+                    blackInitials = if (computerMode) "AI" else "P2",
+                    whiteSeconds = whiteSeconds,
+                    blackSeconds = blackSeconds,
+                    whiteToMove = whiteTurn,
+                    flipped = flipped,
+                    selectedIndex = selected,
+                    legalDestinations = destinations,
+                    lastMoveSquares = lastMoveSquares,
+                    checkedKingSquare = checkedKingSquare,
+                    isCheck = chess.isKingAttacked,
+                    gameFinished = gameOver,
+                    gameOverHeading = gameHeading,
+                    gameOverResult = gameResult,
+                    allowBoardInput = !computerMode || whiteTurn,
+                    moveCount = moves,
+                    onSquareTap = { index ->
+                        if (!gameOver && (!computerMode || whiteTurn)) {
+                            val piece = chess.getPiece(squareAt(index))
+                            if (selected == -1) {
+                                if (piece != Piece.NONE && piece.name.startsWith(if (whiteTurn) "WHITE" else "BLACK")) selected = index
+                            } else if (selected == index) {
+                                selected = -1
+                            } else {
+                                val target = squareAt(index)
+                                val from = squareAt(selected)
+                                val chosenMove = legalMoves.firstOrNull { it.from == from && it.to == target }
+                                if (chosenMove != null) {
+                                    positionHistory.add(chess.fen)
+                                    clockHistory.add(whiteSeconds to blackSeconds)
+                                    val moveText = "${chosenMove.from.toString().lowercase()}–${chosenMove.to.toString().lowercase()}"
+                                    moveHistory.add("${if (whiteTurn) "White" else "Black"}: $moveText")
+                                    chess.doMove(chosenMove)
+                                    moves++
+                                    lastMove = moveText
+                                    selected = -1
+                                    positionVersion++
+                                    updateStatus()
+                                    playChessFeedback(context, when {
+                                        chess.isMated -> "checkmate"
+                                        chess.isKingAttacked -> "check"
+                                        else -> "move"
+                                    })
+                                } else if (piece != Piece.NONE && piece.name.startsWith(if (whiteTurn) "WHITE" else "BLACK")) {
+                                    selected = index
+                                } else selected = -1
                             }
                         }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        (0..7).forEach { Text(if (flipped) "abcdefgh"[it].toString() else "hgfedcba"[it].toString(), color = Gold, fontSize = 9.sp) }
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { selected = -1; flipped = !flipped }, modifier = Modifier.weight(1f), border = BorderStroke(1.dp, Gold)) {
-                        Icon(Icons.Default.SwapVert, null, tint = Gold); Spacer(Modifier.width(5.dp)); Text("Flip board", color = Ivory, fontSize = 11.sp)
-                    }
-                    OutlinedButton(onClick = { undoMove() }, enabled = positionHistory.isNotEmpty(), modifier = Modifier.weight(1f), border = BorderStroke(1.dp, Gold)) {
-                        Text("Undo", color = Ivory, fontSize = 11.sp)
-                    }
-                    Button(onClick = { resetGame() }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
-                        Icon(Icons.Default.Refresh, null); Spacer(Modifier.width(5.dp)); Text("New game", fontSize = 11.sp)
-                    }
-                }
-                Spacer(Modifier.height(18.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("MOVE HISTORY", color = Gold, fontSize = 9.sp, letterSpacing = 1.5.sp, modifier = Modifier.weight(1f))
-                    Text("$moves half-moves", color = Color.Gray, fontSize = 10.sp)
-                }
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth().heightIn(min = 76.dp, max = 140.dp).background(Panel, RoundedCornerShape(9.dp)).padding(14.dp), contentAlignment = Alignment.Center) {
-                    if (moveHistory.isEmpty()) {
-                        Text("Your story begins with the first move.", color = Color(0xFFAAA69A), fontSize = 12.sp, textAlign = TextAlign.Center)
-                    } else {
-                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
-                            moveHistory.takeLast(6).forEach { entry ->
-                                Text(entry, color = Color(0xFFAAA69A), fontSize = 11.sp, modifier = Modifier.padding(vertical = 2.dp))
-                            }
-                        }
-                    }
-                }
-                Text("© 2026 HONEY'S GAMBIT  ·  MADE FOR THE LOVE OF THE GAME", color = Color(0xFF77756B), fontSize = 8.sp, letterSpacing = 1.sp, modifier = Modifier.padding(vertical = 14.dp))
+                    },
+                    onFlipBoard = { selected = -1; flipped = !flipped },
+                    onUndo = { undoMove() },
+                    onResign = { manualGameOver = if (whiteTurn) "White resigned · Black Wins" else "Black resigned · White Wins" },
+                    onOfferDraw = { manualGameOver = "Draw agreed" },
+                    onReturnToDashboard = { manualGameOver = null; showMenu = true },
+                    onRematch = { resetGame() }
+                )
             }
         }
     }
