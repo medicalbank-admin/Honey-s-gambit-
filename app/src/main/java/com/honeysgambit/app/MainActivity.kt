@@ -233,6 +233,7 @@ private fun HomeMenu(
     onPuzzles: () -> Unit,
     onLearn: () -> Unit,
     onSettings: () -> Unit,
+    onOurStory: () -> Unit,
     notice: String,
     onDismissNotice: () -> Unit,
     accountEmail: String,
@@ -279,6 +280,7 @@ private fun HomeMenu(
                     Triple("⌂", "Dashboard", "dashboard"),
                     Triple("♟", "Play Chess", "play"),
                     Triple("♥", "Play With My Love", "love"),
+                    Triple("✧", "Our Story", "story"),
                     Triple("♞", "Play Computer", "computer"),
                     Triple("✦", "Puzzles", "puzzles"),
                     Triple("♜", "Learn", "learn"),
@@ -296,6 +298,7 @@ private fun HomeMenu(
                             when (key) {
                                 "play" -> onPlay()
                                 "love" -> onLove()
+                                "story" -> onOurStory()
                                 "computer" -> onComputer()
                                 "puzzles" -> onPuzzles()
                                 "learn" -> onLearn()
@@ -478,13 +481,13 @@ private fun PlayerAvatar(initials: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun StartupAnimation(onFinished: () -> Unit) {
+private fun StartupAnimation(durationMillis: Long = 2300L, onFinished: () -> Unit) {
     var visible by remember { mutableStateOf(false) }
     val transition = rememberInfiniteTransition(label = "startup")
     val glow by transition.animateFloat(.25f, .9f,
         infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "startupGlow")
     val scale by animateFloatAsState(if (visible) 1f else .72f, tween(900, easing = FastOutSlowInEasing), label = "startupScale")
-    LaunchedEffect(Unit) { visible = true; kotlinx.coroutines.delay(2300); onFinished() }
+    LaunchedEffect(Unit) { visible = true; kotlinx.coroutines.delay(durationMillis); onFinished() }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3A202A), Color(0xFF12121A), Color(0xFF080A10)))),
         contentAlignment = Alignment.Center) {
         Box(Modifier.size(260.dp).background(Brush.radialGradient(listOf(Gold.copy(alpha = glow * .35f), Color.Transparent)), RoundedCornerShape(50)))
@@ -1003,6 +1006,10 @@ private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Mo
 @Composable
 private fun HoneyGambitApp(initialInviteCode: String = "") {
     val context = LocalContext.current
+    val storyStore = remember(context) { StoryProgressStore(context) }
+    val storyProgress by storyStore.progress.collectAsState(initial = StoryProgress())
+    var storyDismissed by remember { mutableStateOf(false) }
+    var showStoryFromMenu by remember { mutableStateOf(false) }
     var authenticated by remember { mutableStateOf(LoveMatchRepository.currentUid != null) }
     var startupComplete by remember { mutableStateOf(false) }
     var profileLoaded by remember { mutableStateOf(false) }
@@ -1155,7 +1162,14 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     )) {
         Surface(Modifier.fillMaxSize(), color = Night) {
             if (!startupComplete) {
-                StartupAnimation(onFinished = { startupComplete = true })
+                StartupAnimation(
+                    durationMillis = if (storyProgress.storySeen) 4000L else 2000L,
+                    onFinished = { startupComplete = true }
+                )
+            } else if (!storyProgress.storySeen && !storyDismissed) {
+                StoryPlayer(store = storyStore, onContinueToPlay = { storyDismissed = true })
+            } else if (showStoryFromMenu) {
+                StoryPlayer(store = storyStore, onContinueToPlay = { showStoryFromMenu = false })
             } else if (!authenticated) {
                 EmailAuthScreen(onAuthenticated = { profileLoaded = false; authenticated = true })
             } else if (!profileLoaded) {
@@ -1172,6 +1186,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     onPuzzles = { menuNotice = "Chess puzzles are coming in a future update." },
                     onLearn = { menuNotice = "Guided lessons are coming in a future update." },
                     onSettings = { menuNotice = "Board and sound settings are coming soon." },
+                    onOurStory = { showStoryFromMenu = true },
                     notice = menuNotice,
                     onDismissNotice = { menuNotice = "" },
                     accountEmail = LoveMatchRepository.currentEmail.orEmpty(),
