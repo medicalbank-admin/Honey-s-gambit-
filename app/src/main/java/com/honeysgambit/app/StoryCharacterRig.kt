@@ -144,15 +144,27 @@ private fun DrawScope.drawGentleman(cx: Float, floor: Float, height: Float, scen
     }
     drawPath(chain, gold, style = Stroke(width = height * .005f))
 
-    // Arms and hands. The queen-reaching pose is reserved for the gambit.
-    drawLine(suit, Offset(cx - height * .105f, shoulderY + height * .025f),
-        Offset(cx - height * .13f, shoulderY + height * .20f), height * .055f, cap = StrokeCap.Round)
-    drawCircle(skin, height * .026f, Offset(cx - height * .13f, shoulderY + height * .215f))
-    drawLine(suit, Offset(cx + height * .105f, shoulderY + height * .025f),
-        Offset(rightHandX, rightHandY), height * .055f, cap = StrokeCap.Round)
+    // Articulated arm chains: shoulder → elbow → wrist → hand.
+    val leftShoulder = Offset(cx - height * .105f, shoulderY + height * .025f)
+    val leftElbow = Offset(cx - height * .145f, shoulderY + height * .12f)
+    val leftWrist = Offset(cx - height * .13f, shoulderY + height * .20f)
+    drawLine(suit, leftShoulder, leftElbow, height * .055f, cap = StrokeCap.Round)
+    drawLine(suit, leftElbow, leftWrist, height * .052f, cap = StrokeCap.Round)
+    drawCircle(suitShade, height * .027f, leftElbow)
+    drawCircle(skin, height * .026f, Offset(leftWrist.x, leftWrist.y + height * .015f))
+
+    val rightShoulder = Offset(cx + height * .105f, shoulderY + height * .025f)
+    val rightElbow = when (scene) {
+        StoryBackground.GAMBIT_BOARD -> Offset(cx + height * .12f, shoulderY + height * .13f)
+        StoryBackground.CHALLENGE -> Offset(cx + height * .15f, shoulderY + height * .11f)
+        else -> Offset(cx + height * .14f, shoulderY + height * .12f)
+    }
+    drawLine(suit, rightShoulder, rightElbow, height * .055f, cap = StrokeCap.Round)
+    drawLine(suit, rightElbow, Offset(rightHandX, rightHandY), height * .052f, cap = StrokeCap.Round)
+    drawCircle(suitShade, height * .027f, rightElbow)
     drawCircle(skin, height * .026f, Offset(rightHandX, rightHandY))
     drawCircle(gold, height * .009f, Offset(rightHandX - height * .028f, rightHandY - height * .018f))
-    drawCircle(gold, height * .006f, Offset(cx - height * .128f, shoulderY + height * .18f))
+    drawCircle(gold, height * .006f, Offset(leftWrist.x, leftWrist.y - height * .018f))
 
     // Head, tight army cut and composed expression.
     drawRoundRect(skin, Offset(cx - height * .025f, head.y + headR * .72f),
