@@ -155,6 +155,14 @@ internal fun pieceGlyph(piece: Piece): String = when (piece.name) {
     else -> ""
 }
 
+private fun materialValue(piece: Piece): Int = when {
+    piece.name.endsWith("PAWN") -> 1
+    piece.name.endsWith("KNIGHT") || piece.name.endsWith("BISHOP") -> 3
+    piece.name.endsWith("ROOK") -> 5
+    piece.name.endsWith("QUEEN") -> 9
+    else -> 0
+}
+
 private fun evaluateForBlack(board: Board): Int {
     var score = 0
     Square.values().forEach { square ->
@@ -858,6 +866,9 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     val positionHistory = remember { mutableStateListOf<String>() }
     val clockHistory = remember { mutableStateListOf<Pair<Int, Int>>() }
     val moveHistory = remember { mutableStateListOf<String>() }
+    val whiteCaptured = remember { mutableStateListOf<Piece>() }
+    val blackCaptured = remember { mutableStateListOf<Piece>() }
+    val captureHistory = remember { mutableStateListOf<Pair<List<Piece>, List<Piece>>>() }
 
     val legalMoves = remember(positionVersion) { chess.legalMoves() }
     val destinations = remember(positionVersion, selected) {
@@ -884,6 +895,9 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         positionHistory.clear()
         clockHistory.clear()
         moveHistory.clear()
+        whiteCaptured.clear()
+        blackCaptured.clear()
+        captureHistory.clear()
         lastMove = "Your story begins with the first move."
         message = "White to move"
         positionVersion++
@@ -934,6 +948,11 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     val chosen = bestMoves.random().first
                     positionHistory.add(chess.fen)
                     clockHistory.add(whiteSeconds to blackSeconds)
+                    captureHistory.add(whiteCaptured.toList() to blackCaptured.toList())
+                    val takenPiece = chess.getPiece(chosen.to)
+                    if (takenPiece != Piece.NONE) {
+                        if (chess.sideToMove.name == "WHITE") whiteCaptured.add(takenPiece) else blackCaptured.add(takenPiece)
+                    }
                     val label = "${chosen.from.toString().lowercase()}–${chosen.to.toString().lowercase()}"
                     moveHistory.add("Computer: $label")
                     chess.doMove(chosen)
@@ -984,6 +1003,13 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
             whiteSeconds = previousClocks.first
             blackSeconds = previousClocks.second
             moveHistory.removeAt(moveHistory.lastIndex)
+            if (captureHistory.isNotEmpty()) {
+                val previous = captureHistory.removeAt(captureHistory.lastIndex)
+                whiteCaptured.clear()
+                whiteCaptured.addAll(previous.first)
+                blackCaptured.clear()
+                blackCaptured.addAll(previous.second)
+            }
             moves = (moves - 1).coerceAtLeast(0)
             flagFall = false
             selected = -1
@@ -1097,6 +1123,13 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     gameFinished = gameOver,
                     gameOverHeading = gameHeading,
                     gameOverResult = gameResult,
+                    moveHistory = moveHistory.toList(),
+                    whiteCountry = playerProfile?.country.orEmpty(),
+                    blackCountry = if (computerMode) "Computer" else "Pakistan",
+                    whiteCapturedPieces = whiteCaptured.joinToString(" ") { pieceGlyph(it) },
+                    blackCapturedPieces = blackCaptured.joinToString(" ") { pieceGlyph(it) },
+                    whiteMaterialAdvantage = (blackCaptured.sumOf { materialValue(it) } - whiteCaptured.sumOf { materialValue(it) }).coerceAtLeast(0),
+                    blackMaterialAdvantage = (whiteCaptured.sumOf { materialValue(it) } - blackCaptured.sumOf { materialValue(it) }).coerceAtLeast(0),
                     allowBoardInput = !computerMode || whiteTurn,
                     moveCount = moves,
                     onSquareTap = { index ->
@@ -1113,6 +1146,11 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                                 if (chosenMove != null) {
                                     positionHistory.add(chess.fen)
                                     clockHistory.add(whiteSeconds to blackSeconds)
+                                    captureHistory.add(whiteCaptured.toList() to blackCaptured.toList())
+                                    val takenPiece = chess.getPiece(chosenMove.to)
+                                    if (takenPiece != Piece.NONE) {
+                                        if (whiteTurn) whiteCaptured.add(takenPiece) else blackCaptured.add(takenPiece)
+                                    }
                                     val moveText = "${chosenMove.from.toString().lowercase()}–${chosenMove.to.toString().lowercase()}"
                                     moveHistory.add("${if (whiteTurn) "White" else "Black"}: $moveText")
                                     chess.doMove(chosenMove)
