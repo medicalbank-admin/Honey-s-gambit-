@@ -504,8 +504,8 @@ private fun StartupAnimation(
         Canvas(Modifier.size(270.dp)) {
             val radius = size.minDimension * .105f
             for (row in -1..1) for (col in -1..1) {
-                val cx = size.width * .5f + col * radius * 1.72f + if (row % 2 == 0) 0f else radius * .86f
-                val cy = size.height * .5f + row * radius * 1.5f
+                val cx = size.width * .5f + col.toFloat() * radius * 1.72f + if (row % 2 == 0) 0f else radius * .86f
+                val cy = size.height * .5f + row.toFloat() * radius * 1.5f
                 val hex = Path()
                 for (side in 0..5) {
                     val angle = Math.PI / 3.0 * side
