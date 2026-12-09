@@ -736,6 +736,9 @@ private fun StoryReplayBoard(fen: String, moveLabel: String) {
         Text("THE REMEMBERED OPENING  ·  $moveLabel", color = Color(0xFFF2A93B),
             fontSize = 8.sp, letterSpacing = 1.sp)
         Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            (0..7).forEach { Text("abcdefgh"[it].toString(), color = Color(0xFFF2A93B), fontSize = 8.sp) }
+        }
         Column(Modifier.fillMaxWidth().aspectRatio(1f)) {
             repeat(8) { row ->
                 Row(Modifier.weight(1f)) {
