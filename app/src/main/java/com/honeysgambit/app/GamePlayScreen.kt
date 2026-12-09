@@ -79,7 +79,8 @@ fun GamePlayScreen(
     onResign: () -> Unit,
     onOfferDraw: () -> Unit,
     onReturnToDashboard: () -> Unit,
-    onRematch: () -> Unit
+    onRematch: () -> Unit,
+    onNewFiveMinute: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxSize()
@@ -162,6 +163,7 @@ fun GamePlayScreen(
             heading = gameOverHeading,
             result = gameOverResult,
             onRematch = onRematch,
+            onNewFiveMinute = onNewFiveMinute,
             onReturnToDashboard = onReturnToDashboard,
             moveHistory = moveHistory
         )
