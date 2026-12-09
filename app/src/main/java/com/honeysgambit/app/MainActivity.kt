@@ -494,11 +494,15 @@ private fun StartupAnimation(
     playRain: Boolean,
     onFinished: () -> Unit
 ) {
+    val context = LocalContext.current
+    val reduceMotion = remember { systemReduceMotion(context) }
     var visible by remember { mutableStateOf(false) }
     val transition = rememberInfiniteTransition(label = "startup")
-    val glow by transition.animateFloat(.25f, .9f,
+    val animatedGlow by transition.animateFloat(.25f, .9f,
         infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "startupGlow")
-    val scale by animateFloatAsState(if (visible) 1f else .72f, tween(900, easing = FastOutSlowInEasing), label = "startupScale")
+    val glow = if (reduceMotion) .55f else animatedGlow
+    val animatedScale by animateFloatAsState(if (visible) 1f else .72f, tween(900, easing = FastOutSlowInEasing), label = "startupScale")
+    val scale = if (reduceMotion) 1f else animatedScale
     LaunchedEffect(Unit) {
         if (playRain) audio.playAnniversaryRain()
         visible = true
