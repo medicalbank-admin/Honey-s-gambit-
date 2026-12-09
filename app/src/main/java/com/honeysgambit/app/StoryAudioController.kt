@@ -1,0 +1,179 @@
+package com.honeysgambit.app
+
+import android.content.Context
+import android.net.Uri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Two independent playback buses: one continuous score deck and one ambience/SFX deck.
+ * Audio files are optional during development; missing resources fail silently and are
+ * reported by StoryAssetAudit so the player never crashes on an incomplete asset pack.
+ */
+class StoryAudioController(context: Context) {
+    private val appContext = context.applicationContext
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val musicPlayers = listOf(
+        ExoPlayer.Builder(appContext).build(),
+        ExoPlayer.Builder(appContext).build()
+    )
+    private val ambiencePlayer = ExoPlayer.Builder(appContext).build()
+    private val effectPlayer = ExoPlayer.Builder(appContext).build()
+
+    private var activeMusic = 0
+    private var musicBaseVolume = 0.82f
+    private var ambienceBaseVolume = 0.62f
+    private var muted = false
+    private var musicPosition = 0L
+    private var ambiencePosition = 0L
+    private var stopped = false
+
+    private fun rawUri(resourceName: String): Uri? {
+        val id = appContext.resources.getIdentifier(resourceName, "raw", appContext.packageName)
+        if (id == 0) return null
+        return Uri.parse("android.resource://${appContext.packageName}/$id")
+    }
+
+    fun setMuted(value: Boolean) {
+        muted = value
+        applyVolumes()
+    }
+
+    fun setMusicVolume(value: Float) {
+        musicBaseVolume = value.coerceIn(0f, 1f)
+        applyVolumes()
+    }
+
+    fun setAmbienceVolume(value: Float) {
+        ambienceBaseVolume = value.coerceIn(0f, 1f)
+        applyVolumes()
+    }
+
+    private fun applyVolumes() {
+        val scale = if (muted) 0f else 1f
+        musicPlayers.forEach { it.volume = musicBaseVolume * scale }
+        ambiencePlayer.volume = ambienceBaseVolume * scale
+        effectPlayer.volume = if (muted) 0f else 1f
+    }
+
+    fun playChapter(chapter: Int, restart: Boolean = false) {
+        scope.launch {
+            val suffix = chapter.toString().padStart(2, '0')
+            val musicUri = rawUri("story_music_ch$suffix")
+            val ambienceUri = rawUri("story_ambience_ch$suffix")
+            if (musicUri != null) crossfadeMusic(musicUri, restart)
+            if (ambienceUri != null) {
+                ambiencePlayer.repeatMode = Player.REPEAT_MODE_ONE
+                if (restart || ambiencePlayer.mediaItemCount == 0) {
+                    ambiencePlayer.setMediaItem(MediaItem.fromUri(ambienceUri))
+                    ambiencePlayer.prepare()
+                    ambiencePlayer.playWhenReady = !stopped
+                }
+            }
+            applyVolumes()
+        }
+    }
+
+    private suspend fun crossfadeMusic(uri: Uri, restart: Boolean) {
+        val current = musicPlayers[activeMusic]
+        if (!restart && current.currentMediaItem != null) return
+        val nextIndex = 1 - activeMusic
+        val next = musicPlayers[nextIndex]
+        next.volume = 0f
+        next.setMediaItem(MediaItem.fromUri(uri))
+        next.prepare()
+        next.playWhenReady = !stopped
+        val steps = 26
+        for (step in 0..steps) {
+            val fraction = step.toFloat() / steps
+            val scale = if (muted) 0f else 1f
+            current.volume = musicBaseVolume * (1f - fraction) * scale
+            next.volume = musicBaseVolume * fraction * scale
+            delay(25)
+        }
+        current.pause()
+        current.clearMediaItems()
+        activeMusic = nextIndex
+    }
+
+    fun playEffect(resourceName: String) {
+        if (muted) return
+        val uri = rawUri(resourceName) ?: return
+        effectPlayer.stop()
+        effectPlayer.clearMediaItems()
+        effectPlayer.setMediaItem(MediaItem.fromUri(uri))
+        effectPlayer.prepare()
+        effectPlayer.playWhenReady = true
+    }
+
+    fun duckForCaption(durationMillis: Long = 1500L) {
+        scope.launch {
+            val scale = if (muted) 0f else 1f
+            musicPlayers.forEach { it.volume = musicBaseVolume * .72f * scale }
+            ambiencePlayer.volume = ambienceBaseVolume * .72f * scale
+            delay(durationMillis)
+            applyVolumes()
+        }
+    }
+
+    fun fadeOutAndPause(durationMillis: Long = 600L, onFinished: () -> Unit = {}) {
+        scope.launch {
+            val startMusic = musicPlayers[activeMusic].volume
+            val startAmbience = ambiencePlayer.volume
+            val steps = 24
+            for (step in 0..steps) {
+                val fraction = 1f - step.toFloat() / steps
+                musicPlayers.forEach { it.volume = startMusic * fraction }
+                ambiencePlayer.volume = startAmbience * fraction
+                delay(durationMillis / steps)
+            }
+            pause()
+            onFinished()
+        }
+    }
+
+    fun pause() {
+        stopped = true
+        musicPosition = musicPlayers[activeMusic].currentPosition.coerceAtLeast(0L)
+        ambiencePosition = ambiencePlayer.currentPosition.coerceAtLeast(0L)
+        musicPlayers.forEach { it.pause() }
+        ambiencePlayer.pause()
+        effectPlayer.pause()
+    }
+
+    fun resume() {
+        stopped = false
+        val music = musicPlayers[activeMusic]
+        if (music.mediaItemCount > 0) {
+            music.seekTo(musicPosition)
+            music.playWhenReady = true
+        }
+        if (ambiencePlayer.mediaItemCount > 0) {
+            ambiencePlayer.seekTo(ambiencePosition)
+            ambiencePlayer.playWhenReady = true
+        }
+        applyVolumes()
+    }
+
+    fun restartFromBeginning() {
+        musicPlayers[activeMusic].seekTo(0L)
+        ambiencePlayer.seekTo(0L)
+        playChapter(1, restart = true)
+    }
+
+    fun release() {
+        if (stopped) return
+        stopped = true
+        scope.cancel()
+        musicPlayers.forEach { it.release() }
+        ambiencePlayer.release()
+        effectPlayer.release()
+    }
+}
