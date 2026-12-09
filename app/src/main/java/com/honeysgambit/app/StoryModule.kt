@@ -421,6 +421,13 @@ fun StoryPlayer(
         if (chapter.id > 1) audio.playChapter(chapter.id)
     }
     LaunchedEffect(chapter.id) {
+        if (hasEnteredStory && !reduceMotion) {
+            honeycombTransition.snapTo(0f)
+            honeycombTransition.animateTo(1f, tween(650, easing = FastOutSlowInEasing))
+        }
+        hasEnteredStory = true
+    }
+    LaunchedEffect(chapter.id) {
         if (chapter.id == 6) {
             val frames = withContext(Dispatchers.Default) { generateCinematicBlackMate() }
             cinematicFrames = frames
@@ -533,6 +540,9 @@ fun StoryPlayer(
                 }
                 .clickable { nextScene() }
         )
+        if (!reduceMotion && honeycombTransition.value < 1f) {
+            HoneycombTransitionOverlay(honeycombTransition.value)
+        }
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End) {
@@ -732,6 +742,36 @@ fun StoryPlayer(
         )
     }
 
+}
+
+
+@Composable
+private fun HoneycombTransitionOverlay(progress: Float) {
+    Canvas(Modifier.fillMaxSize()) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val maxDistance = kotlin.math.sqrt(center.x * center.x + center.y * center.y)
+        val baseRadius = size.minDimension * .045f
+        for (row in -9..9) for (col in -8..8) {
+            val x = col.toFloat() * baseRadius * 1.72f + if (row % 2 == 0) 0f else baseRadius * .86f
+            val y = row.toFloat() * baseRadius * 1.5f
+            val point = Offset(center.x + x, center.y + y)
+            val distance = kotlin.math.sqrt(x * x + y * y) / maxDistance
+            val wave = (progress * 1.55f - distance * .9f).coerceIn(0f, 1f)
+            val radius = baseRadius * (.35f + progress * .9f)
+            val path = Path()
+            for (side in 0..5) {
+                val angle = Math.PI / 3.0 * side
+                val vertex = Offset(
+                    point.x + kotlin.math.cos(angle).toFloat() * radius,
+                    point.y + kotlin.math.sin(angle).toFloat() * radius
+                )
+                if (side == 0) path.moveTo(vertex.x, vertex.y) else path.lineTo(vertex.x, vertex.y)
+            }
+            path.close()
+            drawPath(path, Color(0xFFF2A93B).copy(alpha = (1f - progress) * wave * .68f),
+                style = Stroke(width = 2f))
+        }
+    }
 }
 
 @Composable
