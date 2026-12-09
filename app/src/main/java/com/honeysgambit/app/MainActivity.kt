@@ -12,6 +12,9 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -1049,9 +1052,21 @@ private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Mo
 @Composable
 private fun HoneyGambitApp(initialInviteCode: String = "") {
     val context = LocalContext.current
+    val appLifecycleOwner = LocalLifecycleOwner.current
     val storyStore = remember(context) { StoryProgressStore(context) }
     val storyAudio = remember(context) { StoryAudioController(context) }
     DisposableEffect(storyAudio) { onDispose { storyAudio.release() } }
+    DisposableEffect(storyAudio, appLifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> storyAudio.pause()
+                Lifecycle.Event.ON_START -> storyAudio.resume()
+                else -> Unit
+            }
+        }
+        appLifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { appLifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val storyProgress by storyStore.progress.collectAsState(initial = StoryProgress())
     val anniversaryToday = remember { isStoryAnniversaryToday() }
     var anniversaryDismissed by remember { mutableStateOf(false) }
