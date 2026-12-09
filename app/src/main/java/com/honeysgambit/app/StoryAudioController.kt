@@ -28,6 +28,8 @@ class StoryAudioController(context: Context) {
     private val effectPlayer = ExoPlayer.Builder(appContext).build()
 
     private var activeMusic = 0
+    private var currentMusicName = ""
+    private var currentAmbienceName = ""
     private var musicBaseVolume = 0.82f
     private var ambienceBaseVolume = 0.62f
     private var muted = false
@@ -68,22 +70,21 @@ class StoryAudioController(context: Context) {
             val suffix = chapter.toString().padStart(2, '0')
             val musicUri = rawUri("story_music_ch$suffix")
             val ambienceUri = rawUri("story_ambience_ch$suffix")
-            if (musicUri != null) crossfadeMusic(musicUri, restart)
-            if (ambienceUri != null) {
+            if (musicUri != null) crossfadeMusic(musicUri, "story_music_ch$suffix", restart)
+            if (ambienceUri != null && (restart || currentAmbienceName != "story_ambience_ch$suffix")) {
                 ambiencePlayer.repeatMode = Player.REPEAT_MODE_ONE
-                if (restart || ambiencePlayer.mediaItemCount == 0) {
-                    ambiencePlayer.setMediaItem(MediaItem.fromUri(ambienceUri))
-                    ambiencePlayer.prepare()
-                    ambiencePlayer.playWhenReady = !stopped
-                }
+                ambiencePlayer.setMediaItem(MediaItem.fromUri(ambienceUri))
+                ambiencePlayer.prepare()
+                ambiencePlayer.playWhenReady = !stopped
+                currentAmbienceName = "story_ambience_ch$suffix"
             }
             applyVolumes()
         }
     }
 
-    private suspend fun crossfadeMusic(uri: Uri, restart: Boolean) {
+    private suspend fun crossfadeMusic(uri: Uri, resourceName: String, restart: Boolean) {
         val current = musicPlayers[activeMusic]
-        if (!restart && current.currentMediaItem != null) return
+        if (!restart && currentMusicName == resourceName) return
         val nextIndex = 1 - activeMusic
         val next = musicPlayers[nextIndex]
         next.volume = 0f
@@ -101,6 +102,7 @@ class StoryAudioController(context: Context) {
         current.pause()
         current.clearMediaItems()
         activeMusic = nextIndex
+        currentMusicName = resourceName
     }
 
     fun playEffect(resourceName: String) {
@@ -169,7 +171,6 @@ class StoryAudioController(context: Context) {
     }
 
     fun release() {
-        if (stopped) return
         stopped = true
         scope.cancel()
         musicPlayers.forEach { it.release() }
