@@ -23,8 +23,11 @@ internal fun DrawScope.drawStoryCharacterRigs(background: StoryBackground, phase
         drawTitleSilhouettes(w, h, t)
         return
     }
-    drawGentleman(w * .34f, h * .82f, h * .52f, background, t)
-    drawHer(w * .69f, h * .82f, h * .52f, background, t)
+    val gentlemanDrift = if (background == StoryBackground.HOSTEL_CHESS) sin(t * .45f) * w * .012f else 0f
+    val herDrift = if (background == StoryBackground.RAIN_CORRIDOR || background == StoryBackground.CALENDAR_COURTYARD)
+        sin(t * .42f) * w * .035f else 0f
+    drawGentleman(w * .34f + gentlemanDrift, h * .82f, h * .52f, background, t)
+    drawHer(w * .69f + herDrift, h * .82f, h * .52f, background, t)
 }
 
 private fun DrawScope.drawTitleSilhouettes(w: Float, h: Float, phase: Float) {
