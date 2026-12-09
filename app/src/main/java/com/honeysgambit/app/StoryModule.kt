@@ -625,6 +625,52 @@ private fun StorySceneArtwork(
                 drawLine(Color(0x55E8B86C), Offset(x, h * .62f), Offset(x - 22f, h), 2f)
             }
         }
+        if (background == StoryBackground.CALENDAR_COURTYARD) {
+            // Passing months: four softly lit calendar leaves drifting through the courtyard.
+            for (i in 0..3) {
+                val x = w * (.12f + i * .21f)
+                val y = h * (.16f + (i % 2) * .055f)
+                drawRoundRect(Color(0xD9FFF6E5), Offset(x, y), androidx.compose.ui.geometry.Size(w * .13f, h * .12f),
+                    androidx.compose.ui.geometry.CornerRadius(5f))
+                drawLine(Color(0xFFD6B98D), Offset(x + w * .018f, y + h * .035f),
+                    Offset(x + w * .112f, y + h * .035f), 2f)
+                for (line in 0..2) drawLine(Color(0x887B6A56),
+                    Offset(x + w * .02f, y + h * (.06f + line * .018f)),
+                    Offset(x + w * .105f, y + h * (.06f + line * .018f)), 1f)
+            }
+            for (leaf in 0..9) {
+                val lx = ((leaf * 97f) % w)
+                val ly = h * (.76f + (leaf % 3) * .045f)
+                drawOval(if (leaf % 2 == 0) Color(0xFF9B5A32) else Color(0xFFD18B3E),
+                    Offset(lx, ly), androidx.compose.ui.geometry.Size(w * .025f, h * .012f))
+            }
+        }
+        if (background == StoryBackground.HOSTEL_CHESS) {
+            val lights = Path().apply {
+                moveTo(w * .08f, h * .15f)
+                cubicTo(w * .34f, h * .20f, w * .64f, h * .11f, w * .92f, h * .16f)
+            }
+            drawPath(lights, Color(0x88E5C58A), style = Stroke(2f))
+            for (bulb in 0..7) {
+                val x = w * (.10f + bulb * .112f)
+                val y = h * (.16f + kotlin.math.sin(bulb * .75f) * .018f)
+                drawCircle(Color(0x44F2A93B), w * .025f, Offset(x, y))
+                drawCircle(Color(0xFFFFD58C), w * .006f, Offset(x, y))
+            }
+        }
+        if (background == StoryBackground.CHALLENGE) {
+            // The empty chair he gestures toward.
+            val chairX = w * .78f
+            val chairY = h * .53f
+            drawRoundRect(Color(0xFF6B4934), Offset(chairX, chairY), androidx.compose.ui.geometry.Size(w * .11f, h * .13f),
+                androidx.compose.ui.geometry.CornerRadius(7f))
+            drawRect(Color(0xFF5B3C2C), Offset(chairX - w * .012f, chairY + h * .11f),
+                androidx.compose.ui.geometry.Size(w * .135f, h * .025f))
+            drawLine(Color(0xFF3E2B23), Offset(chairX + w * .01f, chairY + h * .13f),
+                Offset(chairX + w * .005f, chairY + h * .27f), 5f)
+            drawLine(Color(0xFF3E2B23), Offset(chairX + w * .105f, chairY + h * .13f),
+                Offset(chairX + w * .11f, chairY + h * .27f), 5f)
+        }
         if (background == StoryBackground.RAIN_CORRIDOR || background == StoryBackground.CALENDAR_COURTYARD ||
             background == StoryBackground.HOSTEL_CHESS) {
             for (i in 0..115) {
