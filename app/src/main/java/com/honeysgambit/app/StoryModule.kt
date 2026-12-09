@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -644,7 +645,17 @@ private fun StorySceneArtwork(
         animationSpec = infiniteRepeatable(tween(1200), repeatMode = androidx.compose.animation.core.RepeatMode.Restart),
         label = "rain_offset")
     val rainOffset = if (reducedMotion) 0f else animatedRainOffset
-    Canvas(modifier) {
+    val cameraZoom = remember(background, reducedMotion) { Animatable(1f) }
+    LaunchedEffect(background, reducedMotion) {
+        cameraZoom.snapTo(1f)
+        if (!reducedMotion && (background == StoryBackground.RAIN_CORRIDOR || background == StoryBackground.CHECKMATE)) {
+            cameraZoom.animateTo(1.06f, animationSpec = tween(18_000, easing = LinearEasing))
+        }
+    }
+    Canvas(modifier.graphicsLayer {
+        scaleX = cameraZoom.value
+        scaleY = cameraZoom.value
+    }) {
         val w = size.width
         val h = size.height
         val colors = when (background) {
