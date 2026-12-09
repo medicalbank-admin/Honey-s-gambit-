@@ -145,6 +145,7 @@ class StoryAudioController(context: Context) {
 
     fun playAnniversaryRain() {
         scope.launch {
+            stopped = false
             val uri = rawUri("story_ambience_ch01") ?: return@launch
             ambienceBaseVolume = .20f
             currentAmbienceName = "story_ambience_ch01"
