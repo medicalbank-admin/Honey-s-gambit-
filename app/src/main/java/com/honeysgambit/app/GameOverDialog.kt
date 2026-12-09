@@ -127,7 +127,7 @@ fun GameOverDialog(
                     )
                     Spacer(Modifier.height(5.dp))
                     Text(
-                        "Try Premium free for 7 days. As low as Rs 600.00/month after.",
+                        "Premium features are in development. Secure subscription options will appear here once Google Play Billing is configured.",
                         color = Color.White,
                         fontSize = 12.sp,
                         lineHeight = 17.sp
@@ -141,7 +141,7 @@ fun GameOverDialog(
                             contentColor = Color(0xFF15558A)
                         )
                     ) {
-                        Text("Start Free Trial", fontWeight = FontWeight.Bold)
+                        Text("Explore Premium", fontWeight = FontWeight.Bold)
                     }
                 }
             }
