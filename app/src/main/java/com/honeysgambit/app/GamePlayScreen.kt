@@ -64,6 +64,13 @@ fun GamePlayScreen(
     gameFinished: Boolean,
     gameOverHeading: String,
     gameOverResult: String,
+    moveHistory: List<String>,
+    whiteCountry: String,
+    blackCountry: String,
+    whiteCapturedPieces: String,
+    blackCapturedPieces: String,
+    whiteMaterialAdvantage: Int,
+    blackMaterialAdvantage: Int,
     allowBoardInput: Boolean,
     moveCount: Int,
     onSquareTap: (Int) -> Unit,
@@ -87,7 +94,10 @@ fun GamePlayScreen(
             initials = if (flipped) whiteInitials else blackInitials,
             clock = if (flipped) whiteSeconds else blackSeconds,
             active = if (flipped) whiteToMove else !whiteToMove,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            countryFlag = countryFlagFor(if (flipped) whiteCountry else blackCountry),
+            capturedPieces = if (flipped) whiteCapturedPieces else blackCapturedPieces,
+            materialAdvantage = if (flipped) whiteMaterialAdvantage else blackMaterialAdvantage
         )
 
         Row(
@@ -129,7 +139,10 @@ fun GamePlayScreen(
             initials = if (flipped) blackInitials else whiteInitials,
             clock = if (flipped) blackSeconds else whiteSeconds,
             active = if (flipped) !whiteToMove else whiteToMove,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            countryFlag = countryFlagFor(if (flipped) blackCountry else whiteCountry),
+            capturedPieces = if (flipped) blackCapturedPieces else whiteCapturedPieces,
+            materialAdvantage = if (flipped) blackMaterialAdvantage else whiteMaterialAdvantage
         )
 
         Row(
@@ -149,48 +162,8 @@ fun GamePlayScreen(
             heading = gameOverHeading,
             result = gameOverResult,
             onRematch = onRematch,
-            onReturnToDashboard = onReturnToDashboard
-        )
-    }
-}
-
-@Composable
-private fun PlayerCard(
-    name: String,
-    initials: String,
-    clock: Int,
-    active: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.height(54.dp).clip(RoundedCornerShape(15.dp))
-            .background(Color.White)
-            .border(1.dp, if (active) PlayGold.copy(alpha = .65f) else Color(0xFFEDE5DC), RoundedCornerShape(15.dp))
-            .padding(horizontal = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier.size(35.dp).clip(CircleShape)
-                .background(Brush.linearGradient(listOf(PlayGold, PlayRose))),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(initials.take(2).uppercase(), color = PlayEspresso, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.width(9.dp))
-        Text(
-            name,
-            modifier = Modifier.weight(1f),
-            color = PlayEspresso,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1
-        )
-        Text(
-            "%02d:%02d".format(clock / 60, clock % 60),
-            color = if (active) PlayEspresso else PlayTaupe,
-            fontSize = 21.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace
+            onReturnToDashboard = onReturnToDashboard,
+            moveHistory = moveHistory
         )
     }
 }
@@ -310,4 +283,17 @@ private fun pieceGlyphForGameplay(piece: Piece): String = when (piece.name) {
     "BLACK_KNIGHT" -> "♞"
     "BLACK_PAWN" -> "♟"
     else -> ""
+}
+
+private fun countryFlagFor(country: String): String = when (country.trim().lowercase()) {
+    "pakistan" -> "🇵🇰"
+    "india" -> "🇮🇳"
+    "united states", "usa" -> "🇺🇸"
+    "united kingdom", "uk" -> "🇬🇧"
+    "canada" -> "🇨🇦"
+    "australia" -> "🇦🇺"
+    "turkey", "türkiye" -> "🇹🇷"
+    "saudi arabia" -> "🇸🇦"
+    "united arab emirates", "uae" -> "🇦🇪"
+    else -> "🌍"
 }
