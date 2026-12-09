@@ -1199,13 +1199,13 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     durationMillis = if (storyProgress.storySeen) 4000L else 2000L,
                     onFinished = { startupComplete = true }
                 )
+            } else if (!storyProgress.storySeen && !storyDismissed) {
+                StoryPlayer(store = storyStore, onContinueToPlay = { storyDismissed = true })
             } else if (anniversaryToday && !anniversaryDismissed) {
                 StoryAnniversaryCard(
                     onReplay = { anniversaryDismissed = true; showStoryFromMenu = true },
                     onContinue = { anniversaryDismissed = true }
                 )
-            } else if (!storyProgress.storySeen && !storyDismissed) {
-                StoryPlayer(store = storyStore, onContinueToPlay = { storyDismissed = true })
             } else if (showStoryFromMenu) {
                 StoryPlayer(store = storyStore, onContinueToPlay = { showStoryFromMenu = false })
             } else if (!authenticated) {
