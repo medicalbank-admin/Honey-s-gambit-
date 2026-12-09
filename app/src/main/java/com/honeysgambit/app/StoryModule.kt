@@ -248,14 +248,9 @@ fun isStoryAnniversaryToday(): Boolean {
 }
 
 @Composable
-fun StoryAnniversaryCard(onReplay: () -> Unit, onContinue: () -> Unit) {
-    val context = LocalContext.current
-    val audio = remember(context) { StoryAudioController(context) }
+fun StoryAnniversaryCard(audio: StoryAudioController, onReplay: () -> Unit, onContinue: () -> Unit) {
     val years = (Calendar.getInstance().get(Calendar.YEAR) - 2021).coerceAtLeast(1)
     LaunchedEffect(Unit) { audio.playAnniversaryRain() }
-    DisposableEffect(audio) {
-        onDispose { audio.release() }
-    }
     Box(
         Modifier.fillMaxSize().background(Brush.verticalGradient(
             listOf(Color(0xFF303B49), Color(0xFF191B27), Color(0xFF100F17))
@@ -292,12 +287,12 @@ fun StoryAnniversaryCard(onReplay: () -> Unit, onContinue: () -> Unit) {
 @Composable
 fun StoryPlayer(
     store: StoryProgressStore,
+    audio: StoryAudioController,
     onContinueToPlay: () -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
-    val audio = remember(context) { StoryAudioController(context) }
     val progress by store.progress.collectAsState(initial = StoryProgress())
     val reduceMotion = remember { systemReduceMotion(context) }
     var isResumed by remember { mutableStateOf(true) }
@@ -386,7 +381,6 @@ fun StoryPlayer(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            audio.release()
         }
     }
 
