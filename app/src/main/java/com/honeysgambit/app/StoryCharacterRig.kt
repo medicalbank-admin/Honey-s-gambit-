@@ -245,14 +245,14 @@ private fun DrawScope.drawHer(cx: Float, floor: Float, height: Float, scene: Sto
             moveTo(cx - height * .075f, shoulderY)
             cubicTo(cx - height * .22f, shoulderY + height * .13f, cx - height * .19f + flowBack, floor - height * .12f, cx - height * .22f + flowBack, hemY)
             cubicTo(cx - height * .06f, hemY + height * .012f, cx + height * .15f, hemY + height * .01f, cx + height * .23f + flowBack, hemY)
-            cubicTo(cx + height * .19f + flow, floor - height * .13f, cx + height * .18f, shoulderY + height * .12f, cx + height * .075f, shoulderY)
+            cubicTo(cx + height * .19f + flowBack, floor - height * .13f, cx + height * .18f, shoulderY + height * .12f, cx + height * .075f, shoulderY)
             close()
         }
         val frontLayer = Path().apply {
             moveTo(cx - height * .065f, shoulderY + height * .01f)
             cubicTo(cx - height * .14f, shoulderY + height * .17f, cx - height * .12f - flowFront, floor - height * .10f, cx - height * .14f - flowFront, hemY)
             cubicTo(cx - height * .025f, hemY + height * .02f, cx + height * .09f, hemY + height * .015f, cx + height * .14f - flowFront, hemY)
-            cubicTo(cx + height * .11f - flow, floor - height * .11f, cx + height * .14f, shoulderY + height * .17f, cx + height * .065f, shoulderY + height * .01f)
+            cubicTo(cx + height * .11f - flowFront, floor - height * .11f, cx + height * .14f, shoulderY + height * .17f, cx + height * .065f, shoulderY + height * .01f)
             close()
         }
         drawPath(backLayer, abaya)
