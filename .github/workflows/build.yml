@@ -22,12 +22,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Python and FFmpeg
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y python3 ffmpeg
-      - name: Generate original story soundtrack and sound effects
-        run: python3 scripts/generate_story_audio.py
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
