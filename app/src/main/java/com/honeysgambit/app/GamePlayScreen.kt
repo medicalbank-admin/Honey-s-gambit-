@@ -79,7 +79,7 @@ fun GamePlayScreen(
             .padding(horizontal = 12.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        PlayerClockRow(
+        PlayerCard(
             name = if (flipped) whiteName else blackName,
             initials = if (flipped) whiteInitials else blackInitials,
             clock = if (flipped) whiteSeconds else blackSeconds,
@@ -121,7 +121,7 @@ fun GamePlayScreen(
             )
         }
 
-        PlayerClockRow(
+        PlayerCard(
             name = if (flipped) blackName else whiteName,
             initials = if (flipped) blackInitials else whiteInitials,
             clock = if (flipped) blackSeconds else whiteSeconds,
@@ -152,7 +152,7 @@ fun GamePlayScreen(
 }
 
 @Composable
-private fun PlayerClockRow(
+private fun PlayerCard(
     name: String,
     initials: String,
     clock: Int,
