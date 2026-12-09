@@ -240,7 +240,7 @@ private fun ProfileCompletionScreen(onSaved: (LoveMatchRepository.PlayerProfile)
 }
 
 @Composable
-private fun HomeMenu(
+private fun DashboardScreen(
  onPlay:()->Unit,onLove:()->Unit,onComputer:()->Unit,onPuzzles:()->Unit,onLearn:()->Unit,onSettings:()->Unit,
  onOurStory:()->Unit,notice:String,onDismissNotice:()->Unit,accountEmail:String,
  profile:LoveMatchRepository.PlayerProfile,onProfileUpdate:(LoveMatchRepository.PlayerProfile)->Unit,onSignOut:()->Unit
@@ -978,7 +978,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
             } else if (playerProfile == null) {
                 ProfileCompletionScreen(onSaved = { playerProfile = it; profileLoaded = true })
             } else if (showMenu) {
-                HomeMenu(
+                DashboardScreen(
                     onPlay = { showMenu = false; showMatchSetup = true },
                     onLove = { showMenu = false; showLoveMatch = true },
                     onComputer = { showMenu = false; showMatchSetup = true },
