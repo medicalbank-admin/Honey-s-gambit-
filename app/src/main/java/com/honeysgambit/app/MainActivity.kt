@@ -371,184 +371,63 @@ private fun HoneycombSplashScreen(onFinished: () -> Unit) {
 }
 
 @Composable
-private fun LoveMatchScreen(initialInviteCode: String = "", onBack: () -> Unit, onStartMatch: (String) -> Unit) {
-    val context = LocalContext.current
-    var roomCode by remember(initialInviteCode) { mutableStateOf(initialInviteCode) }
-    var selectedMinutes by remember { mutableIntStateOf(5) }
-    var selectedHostColor by remember { mutableStateOf("WHITE") }
-    var activeRoomCode by remember { mutableStateOf("") }
-    var currentUid by remember { mutableStateOf("") }
-    var roomStatus by remember { mutableStateOf("Create a room or enter an invitation code.") }
-    var error by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var roomIsFull by remember { mutableStateOf(false) }
-
-    fun createRoom() {
-        busy = true
-        error = ""
-        LoveMatchRepository.createRoom(selectedMinutes, selectedHostColor) { result ->
-            busy = false
-            result.fold(
-                onSuccess = { code ->
-                    activeRoomCode = code
-                    roomCode = code
-                    currentUid = LoveMatchRepository.currentUid.orEmpty()
-                    roomStatus = "Private room created. Waiting for another player to join."
-                },
-                onFailure = { error = it.message ?: "Could not create the room. Check Firebase rules and try again." }
-            )
-        }
+private fun LoveMatchScreen(initialInviteCode:String="",onBack:()->Unit,onStartMatch:(String)->Unit){
+ val context=LocalContext.current
+ var code by remember(initialInviteCode){mutableStateOf(initialInviteCode)}
+ var minutes by remember{mutableIntStateOf(5)}
+ var hostColor by remember{mutableStateOf("WHITE")}
+ var activeCode by remember{mutableStateOf("")}
+ var status by remember{mutableStateOf("Create a room or enter an invitation code.")}
+ var error by remember{mutableStateOf("")}
+ var busy by remember{mutableStateOf(false)}
+ var full by remember{mutableStateOf(false)}
+ fun create(){busy=true;error="";LoveMatchRepository.createRoom(minutes,hostColor){r->busy=false;r.fold(onSuccess={activeCode=it;code=it;status="Private room created. Waiting for another player to join."},onFailure={error=it.message?:"Could not create the room. Check Firebase rules and try again."})}}
+ fun join(){busy=true;error="";LoveMatchRepository.joinRoom(code){r->busy=false;r.fold(onSuccess={activeCode=it;status="You joined the private room."},onFailure={error=it.message?:"Could not join this room. Check the code and Firebase rules."})}}
+ DisposableEffect(activeCode){if(activeCode.isBlank())onDispose{} else{val listener=LoveMatchRepository.observeRoom(activeCode,onRoom={room->full=room?.isFull==true;status=when{room==null->"This room no longer exists.";room.status=="ACTIVE"&&room.isFull->"Both players connected. The private room is ready.";else->"Room created. Waiting for another player to join."}},onError={error=it});onDispose{LoveMatchRepository.removeRoomListener(activeCode,listener)}}}
+ Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().background(HoneyIvory).verticalScroll(rememberScrollState()).padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally){
+  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){TextButton(onClick=onBack){Text("‹ Back",color=HoneyEspresso)};Spacer(Modifier.weight(1f));Text("Private match",color=HoneyTaupe,fontSize=12.sp)}
+  Spacer(Modifier.height(22.dp))
+  Icon(Icons.Default.FavoriteBorder,null,tint=HoneyRoseGold,modifier=Modifier.size(30.dp))
+  Text("Play with my Love",color=HoneyRoseGold,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif,fontSize=30.sp)
+  Text("A private board for the two of you.",color=HoneyTaupe,fontSize=13.sp)
+  Spacer(Modifier.height(24.dp))
+  Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=HoneyWhite),elevation=CardDefaults.cardElevation(4.dp)){
+   Column(Modifier.padding(20.dp)){
+    Text("Create a private room",color=HoneyEspresso,fontSize=20.sp,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif)
+    Text("Choose your time control and playing colour.",color=HoneyTaupe,fontSize=13.sp)
+    Spacer(Modifier.height(16.dp));Text("Time per player",color=HoneyEspresso,fontWeight=FontWeight.Medium)
+    Spacer(Modifier.height(8.dp))
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf(1,3,5,10,15,30).forEach{m->val chosen=minutes==m;Box(Modifier.weight(1f).height(40.dp).background(if(chosen)HoneyGold else HoneySoftField,RoundedCornerShape(50)).clickable{minutes=m},contentAlignment=Alignment.Center){Text("${m}m",color=if(chosen)HoneyEspresso else HoneyTaupe,fontSize=12.sp,fontWeight=if(chosen)FontWeight.Bold else FontWeight.Normal)}}}
+    Spacer(Modifier.height(14.dp));Text("Your colour",color=HoneyEspresso,fontWeight=FontWeight.Medium)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("WHITE" to "White","BLACK" to "Black","RANDOM" to "Random").forEach{(v,label)->val chosen=hostColor==v;Box(Modifier.weight(1f).height(42.dp).background(if(chosen)HoneyGold.copy(alpha=.22f) else HoneySoftField,RoundedCornerShape(50)).clickable{hostColor=v},contentAlignment=Alignment.Center){Text(label,color=HoneyEspresso,fontSize=12.sp,fontWeight=if(chosen)FontWeight.SemiBold else FontWeight.Normal)}}}
+    Spacer(Modifier.height(18.dp))
+    Button(onClick={create()},enabled=!busy&&activeCode.isBlank(),modifier=Modifier.fillMaxWidth().height(52.dp),shape=RoundedCornerShape(50),colors=ButtonDefaults.buttonColors(containerColor=HoneyGold,contentColor=HoneyEspresso)){Text(if(busy)"Creating room…" else "Create private room",fontWeight=FontWeight.Bold)}
+   }
+  }
+  Spacer(Modifier.height(15.dp))
+  Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=HoneyWhite),elevation=CardDefaults.cardElevation(4.dp)){
+   Column(Modifier.padding(20.dp)){
+    Text("Join a room",color=HoneyEspresso,fontSize=20.sp,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif)
+    Spacer(Modifier.height(10.dp))
+    OutlinedTextField(value=code,onValueChange={code=it.filter(Char::isLetterOrDigit).take(6).uppercase()},modifier=Modifier.fillMaxWidth(),placeholder={Text("Enter 6-character code",color=HoneyTaupe)},singleLine=true,enabled=activeCode.isBlank(),shape=RoundedCornerShape(16.dp),colors=OutlinedTextFieldDefaults.colors(focusedContainerColor=HoneySoftField,unfocusedContainerColor=HoneySoftField,focusedBorderColor=Color.Transparent,unfocusedBorderColor=Color.Transparent,focusedTextColor=HoneyEspresso,unfocusedTextColor=HoneyEspresso,cursorColor=HoneyGold))
+    Spacer(Modifier.height(10.dp))
+    Button(onClick={join()},enabled=!busy&&activeCode.isBlank()&&code.length==6,modifier=Modifier.fillMaxWidth().height(50.dp),shape=RoundedCornerShape(50),colors=ButtonDefaults.buttonColors(containerColor=HoneySoftField,contentColor=HoneyEspresso)){Text(if(busy)"Joining…" else "Join private room")}
+   }
+  }
+  if(activeCode.isNotBlank()){
+   Spacer(Modifier.height(15.dp))
+   Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=HoneyWhite),elevation=CardDefaults.cardElevation(4.dp)){
+    Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally){
+     Text("Your invitation code",color=HoneyTaupe);Text(activeCode,color=HoneyEspresso,fontSize=32.sp,fontWeight=FontWeight.Bold,letterSpacing=5.sp)
+     TextButton(onClick={val cb=context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager;cb.setPrimaryClip(ClipData.newPlainText("Honey's Gambit invitation code",activeCode))}){Text("Copy invitation code",color=HoneyRoseGold)}
+     OutlinedButton(onClick={val share=Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,"Join my private Honey's Gambit chess room. Enter code $activeCode or open: honeysgambit://invite/$activeCode")};context.startActivity(Intent.createChooser(share,"Share your chess invitation"))},shape=RoundedCornerShape(50),border=null){Text("Share invitation",color=HoneyEspresso)}
+     Text(status,color=HoneyTaupe,fontSize=12.sp,textAlign=TextAlign.Center)
+     if(full){Spacer(Modifier.height(8.dp));Button(onClick={onStartMatch(activeCode)},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(50),colors=ButtonDefaults.buttonColors(containerColor=HoneyGold,contentColor=HoneyEspresso)){Text("Enter chess match")}}
     }
-
-    fun joinRoom() {
-        busy = true
-        error = ""
-        LoveMatchRepository.joinRoom(roomCode) { result ->
-            busy = false
-            result.fold(
-                onSuccess = { code ->
-                    activeRoomCode = code
-                    currentUid = LoveMatchRepository.currentUid.orEmpty()
-                    roomStatus = "You joined the private room."
-                },
-                onFailure = { error = it.message ?: "Could not join this room. Check the code and Firebase rules." }
-            )
-        }
-    }
-
-    DisposableEffect(activeRoomCode) {
-        if (activeRoomCode.isBlank()) {
-            onDispose { }
-        } else {
-            val listener = LoveMatchRepository.observeRoom(
-                activeRoomCode,
-                onRoom = { room ->
-                    if (room == null) {
-                        roomStatus = "This room no longer exists."
-                        roomIsFull = false
-                    } else {
-                        roomIsFull = room.isFull
-                        roomStatus = when {
-                            room.status == "ACTIVE" && room.isFull -> "Both players connected. The private room is ready."
-                            else -> "Room created. Waiting for another player to join."
-                        }
-                    }
-                },
-                onError = { error = it }
-            )
-            onDispose { LoveMatchRepository.removeRoomListener(activeRoomCode, listener) }
-        }
-    }
-
-    Column(
-        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
-            .background(Brush.verticalGradient(listOf(Color(0xFF24191B), Night, Color(0xFF0B0C0A))))
-            .verticalScroll(rememberScrollState()).padding(22.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("‹  BACK", color = Gold) }
-            Spacer(Modifier.weight(1f))
-            Text("PRIVATE MATCH", color = Gold, fontSize = 10.sp, letterSpacing = 1.5.sp)
-        }
-        Spacer(Modifier.height(28.dp))
-        Text("♥", color = Color(0xFFFFC8C8), fontSize = 58.sp)
-        Text("PLAY WITH MY LOVE", color = Ivory, fontSize = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        Text("Two hearts. One chessboard.", color = Color(0xFFCEB9B5), fontSize = 13.sp)
-        Spacer(Modifier.height(26.dp))
-        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp))
-            .border(1.dp, Gold.copy(alpha = .3f), RoundedCornerShape(18.dp)).padding(18.dp)) {
-            Text("CREATE A PRIVATE ROOM", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Spacer(Modifier.height(8.dp))
-            Text("Create a private invitation and choose the match settings.", color = Ivory, fontSize = 13.sp)
-            Spacer(Modifier.height(14.dp))
-            Text("TIME PER PLAYER", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(7.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                listOf(1, 3, 5, 10, 15, 30).forEach { minutes ->
-                    val chosen = selectedMinutes == minutes
-                    TextButton(onClick = { selectedMinutes = minutes }, modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(vertical = 4.dp, horizontal = 0.dp)) {
-                        Text("${minutes}m", color = if (chosen) Gold else Ivory,
-                            fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal)
-                    }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text("YOUR COLOUR", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("WHITE" to "White", "BLACK" to "Black", "RANDOM" to "Random").forEach { (value, label) ->
-                    val chosen = selectedHostColor == value
-                    OutlinedButton(onClick = { selectedHostColor = value }, modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-                        border = BorderStroke(1.dp, if (chosen) Gold else Color.Gray)) {
-                        Text(label, color = if (chosen) Gold else Ivory, fontSize = 11.sp)
-                    }
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Button(onClick = { createRoom() }, enabled = !busy && activeRoomCode.isBlank(),
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
-                Text(if (busy) "CONNECTING…" else "CREATE PRIVATE ROOM", fontWeight = FontWeight.Bold)
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(18.dp))
-            .border(1.dp, Gold.copy(alpha = .3f), RoundedCornerShape(18.dp)).padding(18.dp)) {
-            Text("JOIN A ROOM", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Spacer(Modifier.height(8.dp))
-            OutlinedTextField(value = roomCode, onValueChange = { roomCode = it.filter { ch -> ch.isLetterOrDigit() }.take(6).uppercase() },
-                modifier = Modifier.fillMaxWidth(), label = { Text("Six-character invitation code") },
-                singleLine = true, enabled = activeRoomCode.isBlank(),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Gold, unfocusedBorderColor = Color.Gray,
-                    focusedLabelColor = Gold, cursorColor = Gold))
-            Spacer(Modifier.height(10.dp))
-            OutlinedButton(onClick = { joinRoom() }, enabled = !busy && activeRoomCode.isBlank() && roomCode.length == 6,
-                modifier = Modifier.fillMaxWidth().height(50.dp), border = BorderStroke(1.dp, Gold)) {
-                Text("JOIN PRIVATE ROOM", color = Ivory, fontWeight = FontWeight.Bold)
-            }
-        }
-        if (activeRoomCode.isNotBlank()) {
-            Spacer(Modifier.height(14.dp))
-            Column(Modifier.fillMaxWidth().background(Color(0xFF302326), RoundedCornerShape(16.dp))
-                .border(1.dp, Color(0xFFB77D82), RoundedCornerShape(16.dp)).padding(18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("YOUR INVITATION CODE", color = Color(0xFFFFD9D4), fontSize = 10.sp, letterSpacing = 1.4.sp)
-                Text(activeRoomCode, color = Ivory, fontSize = 32.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
-                TextButton(onClick = {
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Honey’s Gambit invitation code", activeRoomCode))
-                }) { Text("COPY INVITATION CODE", color = Gold) }
-                OutlinedButton(onClick = {
-                    val share = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, "Join my private Honey's Gambit chess room. Enter code $activeRoomCode or open: honeysgambit://invite/$activeRoomCode")
-                    }
-                    context.startActivity(Intent.createChooser(share, "Share your chess invitation"))
-                }, modifier = Modifier.fillMaxWidth(), border = BorderStroke(1.dp, Gold)) {
-                    Text("SHARE INVITATION", color = Ivory, fontWeight = FontWeight.Bold)
-                }
-                Text(roomStatus, color = Ivory, fontSize = 12.sp, textAlign = TextAlign.Center)
-                if (roomIsFull) {
-                    Spacer(Modifier.height(8.dp))
-                    Text("ROOM CONNECTED", color = Color(0xFF9FD6A4), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = { onStartMatch(activeRoomCode) }, modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Night)) {
-                        Text("ENTER CHESS MATCH", fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-        if (error.isNotBlank()) {
-            Spacer(Modifier.height(10.dp))
-            Text(error, color = Color(0xFFFF8F8F), fontSize = 12.sp, textAlign = TextAlign.Center)
-        }
-        Spacer(Modifier.height(18.dp))
-        Text("PRIVATE ROOM CONNECTION", color = Gold, fontSize = 9.sp, letterSpacing = 1.2.sp)
-        Text("Private invitations, live board updates and shared clocks use your Firebase account.", color = Color(0xFFAAA69A), fontSize = 10.sp, textAlign = TextAlign.Center)
-    }
+   }
+  }
+  if(error.isNotBlank())Text(error,color=Color(0xFFB04444),fontSize=12.sp,textAlign=TextAlign.Center)
+ }
 }
 
 @Composable
@@ -887,6 +766,28 @@ private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Mo
 }
 
 @Composable
+private fun MatchSetupScreen(selectedMinutes:Int,onMinutesChange:(Int)->Unit,onBack:()->Unit,onStart:(Boolean)->Unit){
+ var opponent by remember{mutableStateOf("computer")}
+ Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().background(HoneyIvory).verticalScroll(rememberScrollState()).padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally){
+  Row(Modifier.fillMaxWidth()){TextButton(onClick=onBack){Text("‹ Back",color=HoneyEspresso)}}
+  Spacer(Modifier.height(16.dp));Text("Choose your match",color=HoneyEspresso,fontSize=29.sp,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif)
+  Text("Set the pace. Then make your first move.",color=HoneyTaupe,fontSize=13.sp)
+  Spacer(Modifier.height(25.dp))
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+   listOf("computer" to "Yaseen vs AI","local" to "Player 2").forEach{(key,label)->val chosen=opponent==key
+    Card(onClick={opponent=key},modifier=Modifier.weight(1f),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=HoneyWhite),elevation=CardDefaults.cardElevation(if(chosen)6.dp else 3.dp)){
+     Column(Modifier.fillMaxWidth().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally){Icon(if(key=="computer")Icons.Default.Computer else Icons.Default.Person,null,tint=if(chosen)HoneyGold else HoneyEspresso,modifier=Modifier.size(30.dp));Spacer(Modifier.height(12.dp));Text(label,color=HoneyEspresso,fontWeight=FontWeight.SemiBold);Text(if(key=="computer")"Play against the engine" else "Two players, one device",color=HoneyTaupe,fontSize=11.sp,textAlign=TextAlign.Center)}
+    }
+   }
+  }
+  Spacer(Modifier.height(25.dp));Text("Time control",modifier=Modifier.align(Alignment.Start),color=HoneyEspresso,fontSize=20.sp,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif)
+  Text("Minutes per player",modifier=Modifier.align(Alignment.Start),color=HoneyTaupe,fontSize=12.sp)
+  Spacer(Modifier.height(12.dp))
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf(1,3,5,10,15).forEach{m->val chosen=selectedMinutes==m;Box(Modifier.weight(1f).height(44.dp).background(if(chosen)HoneyGold else HoneySoftField,RoundedCornerShape(50)).clickable{onMinutesChange(m)},contentAlignment=Alignment.Center){Text("${m}m",color=if(chosen)HoneyEspresso else HoneyTaupe,fontWeight=if(chosen)FontWeight.Bold else FontWeight.Medium)}}}
+  Spacer(Modifier.height(28.dp));Button(onClick={onStart(opponent=="computer")},modifier=Modifier.fillMaxWidth().height(58.dp),shape=RoundedCornerShape(50),colors=ButtonDefaults.buttonColors(containerColor=HoneyGold,contentColor=HoneyEspresso)){Text("Start match",fontSize=16.sp,fontWeight=FontWeight.Bold)}
+ }
+}
+@Composable
 private fun HoneyGambitApp(initialInviteCode: String = "") {
     val context = LocalContext.current
     val storyStore = remember(context) { StoryProgressStore(context) }
@@ -900,6 +801,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     val chess = remember { Board() }
     var showMenu by remember { mutableStateOf(true) }
     var showLoveMatch by remember { mutableStateOf(false) }
+    var showMatchSetup by remember { mutableStateOf(false) }
     var onlineRoomCode by remember { mutableStateOf("") }
     var showLoveDualIntro by remember { mutableStateOf(false) }
     var computerMode by remember { mutableStateOf(false) }
@@ -1077,9 +979,9 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                 ProfileCompletionScreen(onSaved = { playerProfile = it; profileLoaded = true })
             } else if (showMenu) {
                 HomeMenu(
-                    onPlay = { computerMode = false; resetGame(); showMenu = false },
+                    onPlay = { showMenu = false; showMatchSetup = true },
                     onLove = { showMenu = false; showLoveMatch = true },
-                    onComputer = { computerMode = true; resetGame(); showMenu = false },
+                    onComputer = { showMenu = false; showMatchSetup = true },
                     onPuzzles = { menuNotice = "Chess puzzles are coming in a future update." },
                     onLearn = { menuNotice = "Guided lessons are coming in a future update." },
                     onSettings = { menuNotice = "Game settings are being prepared for a future update." },
@@ -1098,6 +1000,17 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                         showLoveMatch = false
                         onlineRoomCode = ""
                         computerMode = false
+                    }
+                )
+            } else if (showMatchSetup) {
+                MatchSetupScreen(
+                    selectedMinutes = selectedMinutes,
+                    onMinutesChange = { selectedMinutes = it },
+                    onBack = { showMatchSetup = false; showMenu = true },
+                    onStart = { againstComputer ->
+                        computerMode = againstComputer
+                        showMatchSetup = false
+                        resetGame()
                     }
                 )
             } else if (showLoveMatch) {
