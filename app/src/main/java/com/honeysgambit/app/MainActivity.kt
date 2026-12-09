@@ -1057,6 +1057,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     var anniversaryDismissed by remember { mutableStateOf(false) }
     var storyDismissed by remember { mutableStateOf(false) }
     var showStoryFromMenu by remember { mutableStateOf(false) }
+    var showStorySettings by remember { mutableStateOf(false) }
     var authenticated by remember { mutableStateOf(LoveMatchRepository.currentUid != null) }
     var startupComplete by remember { mutableStateOf(false) }
     var profileLoaded by remember { mutableStateOf(false) }
@@ -1256,7 +1257,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     onComputer = { computerMode = true; resetGame(); showMenu = false },
                     onPuzzles = { menuNotice = "Chess puzzles are coming in a future update." },
                     onLearn = { menuNotice = "Guided lessons are coming in a future update." },
-                    onSettings = { menuNotice = "Board and sound settings are coming soon." },
+                    onSettings = { showStorySettings = true },
                     onOurStory = { showStoryFromMenu = true },
                     notice = menuNotice,
                     onDismissNotice = { menuNotice = "" },
@@ -1280,6 +1281,8 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     onBack = { showLoveMatch = false },
                     onStartMatch = { code -> onlineRoomCode = code; showLoveMatch = false; showLoveDualIntro = true }
                 )
+            } else if (showStorySettings) {
+                StoryAudioSettingsDialog(store = storyStore, audio = storyAudio, onDismiss = { showStorySettings = false })
             } else if (onlineRoomCode.isNotBlank() && showLoveDualIntro) {
                 LoveDualIntro(onFinished = { showLoveDualIntro = false })
             } else if (onlineRoomCode.isNotBlank()) {
