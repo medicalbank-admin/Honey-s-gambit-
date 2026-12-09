@@ -246,77 +246,108 @@ private fun DashboardScreen(
  onOurStory:()->Unit,notice:String,onDismissNotice:()->Unit,accountEmail:String,
  profile:LoveMatchRepository.PlayerProfile,onProfileUpdate:(LoveMatchRepository.PlayerProfile)->Unit,onSignOut:()->Unit
 ){
- val drawer=rememberDrawerState(DrawerValue.Closed); val scope=rememberCoroutineScope(); var page by remember{mutableStateOf("")}
+ val drawer=rememberDrawerState(DrawerValue.Closed); val scope=rememberCoroutineScope()
+ var page by remember{mutableStateOf("")}; var darkMode by remember{mutableStateOf(true)}
+ val bg=if(darkMode) Color(0xFF17120F) else Color(0xFFF7F1E8)
+ val panel=if(darkMode) Color(0xFF29201B) else Color(0xFFFFFCF7)
+ val tile=if(darkMode) Color(0xFF33271F) else Color(0xFFF1E8DC)
+ val ink=if(darkMode) Color(0xFFF8F0E4) else Color(0xFF34251B)
+ val muted=if(darkMode) Color(0xFFB9A99A) else Color(0xFF89796B)
+ val gold=if(darkMode) Color(0xFFE8B956) else Color(0xFFB98532)
+ val line=if(darkMode) Color(0xFF685338) else Color(0xFFD8C39F)
  ModalNavigationDrawer(drawerState=drawer,drawerContent={
-  ModalDrawerSheet(drawerContainerColor=HoneyWhite){
+  ModalDrawerSheet(drawerContainerColor=panel){
    Column(Modifier.fillMaxWidth().padding(22.dp)){
-    PlayerAvatar(profile.initials,Modifier.size(58.dp))
-    Spacer(Modifier.height(12.dp))
-    Text(profile.name,color=HoneyEspresso,fontSize=22.sp,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif)
-    Text(profile.country,color=HoneyTaupe,fontSize=13.sp)
-    Text(accountEmail,color=HoneyTaupe,fontSize=11.sp)
+    PlayerAvatar(profile.initials,Modifier.size(58.dp)); Spacer(Modifier.height(12.dp))
+    Text(profile.name,color=ink,fontSize=22.sp,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif)
+    Text(profile.country,color=muted,fontSize=13.sp); Text(accountEmail,color=muted,fontSize=11.sp)
    }
-   HorizontalDivider(color=HoneySoftField)
+   HorizontalDivider(color=line.copy(alpha=.55f))
    val items=listOf(
     Triple(Icons.Default.Home,"Dashboard","home"),Triple(Icons.Default.SportsEsports,"Play chess","play"),
-    Triple(Icons.Default.FavoriteBorder,"Play with my Love","love"),Triple(Icons.Default.AutoStories,"Our story","story"),
-    Triple(Icons.Default.Computer,"Vs computer","computer"),Triple(Icons.Default.Extension,"Puzzles","puzzles"),
-    Triple(Icons.Default.School,"Learn","learn"),Triple(Icons.Default.BarChart,"Analytics","analytics"),
+    Triple(Icons.Default.FavoriteBorder,"Play with my Love","love"),Triple(Icons.Default.Computer,"Vs computer","computer"),
+    Triple(Icons.Default.Extension,"Puzzles","puzzles"),Triple(Icons.Default.School,"Learn","learn"),
+    Triple(Icons.Default.AutoStories,"Our story","story"),Triple(Icons.Default.BarChart,"Analytics","analytics"),
     Triple(Icons.Default.Person,"Profile","profile"),Triple(Icons.Default.Settings,"Settings","settings"))
    items.forEach{(icon,label,key)->NavigationDrawerItem(
-    icon={Icon(icon,null,tint=HoneyEspresso)},label={Text(label,color=HoneyEspresso)},selected=false,
+    icon={Icon(icon,null,tint=gold)},label={Text(label,color=ink)},selected=false,
     onClick={scope.launch{drawer.close()};when(key){"play"->onPlay();"love"->onLove();"story"->onOurStory();"computer"->onComputer();"puzzles"->onPuzzles();"learn"->onLearn();"settings"->onSettings();"profile","analytics"->page=key;else->Unit}},
     modifier=Modifier.padding(horizontal=10.dp,vertical=2.dp),shape=RoundedCornerShape(14.dp),
-    colors=NavigationDrawerItemDefaults.colors(unselectedContainerColor=Color.Transparent,selectedContainerColor=HoneyGold.copy(alpha=.10f),unselectedTextColor=HoneyEspresso,unselectedIconColor=HoneyEspresso)
+    colors=NavigationDrawerItemDefaults.colors(unselectedContainerColor=Color.Transparent,selectedContainerColor=gold.copy(alpha=.14f),unselectedTextColor=ink,unselectedIconColor=gold)
    )}
    Spacer(Modifier.weight(1f))
-   NavigationDrawerItem(icon={Icon(Icons.Default.Logout,null,tint=HoneyTaupe)},label={Text("Log out",color=HoneyEspresso)},selected=false,onClick=onSignOut,modifier=Modifier.padding(12.dp))
+   NavigationDrawerItem(icon={Icon(Icons.Default.Logout,null,tint=muted)},label={Text("Log out",color=ink)},selected=false,onClick=onSignOut,modifier=Modifier.padding(12.dp))
   }
  }){
-  Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().background(HoneyIvory).verticalScroll(rememberScrollState()).padding(horizontal=22.dp,vertical=16.dp),horizontalAlignment=Alignment.CenterHorizontally){
-   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-    IconButton(onClick={scope.launch{drawer.open()}}){Icon(Icons.Default.Menu,"Open navigation",tint=HoneyEspresso)}
-    Text("Honey's Gambit",fontSize=25.sp,color=HoneyEspresso,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif,modifier=Modifier.weight(1f))
-    PlayerAvatar(profile.initials,Modifier.size(40.dp))
-   }
-   Spacer(Modifier.height(32.dp))
-   Text("A little strategy. A lifetime of memories.",color=HoneyTaupe,fontSize=14.sp,textAlign=TextAlign.Center)
-   Spacer(Modifier.height(26.dp))
-   Button(onClick=onPlay,modifier=Modifier.fillMaxWidth().height(68.dp),shape=RoundedCornerShape(50),colors=ButtonDefaults.buttonColors(containerColor=HoneyGold,contentColor=HoneyEspresso),elevation=ButtonDefaults.buttonElevation(defaultElevation=4.dp)){
-    Text("Play chess",fontSize=19.sp,fontWeight=FontWeight.Bold)
-   }
-   Spacer(Modifier.height(14.dp))
-   Card(onClick=onLove,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=HoneyWhite),elevation=CardDefaults.cardElevation(4.dp)){
-    Row(Modifier.fillMaxWidth().padding(20.dp),verticalAlignment=Alignment.CenterVertically){
-     Icon(Icons.Default.FavoriteBorder,null,tint=HoneyRoseGold,modifier=Modifier.size(25.dp));Spacer(Modifier.width(14.dp))
-     Column(Modifier.weight(1f)){Text("Play with my Love",color=HoneyRoseGold,fontSize=18.sp,fontWeight=FontWeight.SemiBold);Text("A private match, wherever you are.",color=HoneyTaupe,fontSize=12.sp)}
-     Icon(Icons.Default.ChevronRight,null,tint=HoneyTaupe)
+  Box(Modifier.fillMaxSize().background(bg)){
+   if(darkMode) Canvas(Modifier.fillMaxSize()){
+    val r=32.dp.toPx(); val dx=r*1.72f; val dy=r*1.5f; val stroke=Color(0xFFB68A43).copy(alpha=.075f)
+    var row=0; var y=-r
+    while(y<size.height+r){var x=-r+if(row%2==0)0f else dx/2f
+     while(x<size.width+r){val p=androidx.compose.ui.graphics.Path()
+      for(i in 0..5){val a=Math.PI/3.0*i-Math.PI/6.0;val px=x+r*kotlin.math.cos(a).toFloat();val py=y+r*kotlin.math.sin(a).toFloat();if(i==0)p.moveTo(px,py)else p.lineTo(px,py)}
+      p.close();drawPath(p,stroke,style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.dp.toPx()));x+=dx
+     };y+=dy;row++
     }
    }
-   Spacer(Modifier.height(24.dp))
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
-    PremiumTile("Vs computer","Practice your game",Icons.Default.Computer,Modifier.weight(1f),onComputer)
-    PremiumTile("Puzzles","Train your tactics",Icons.Default.Extension,Modifier.weight(1f),onPuzzles)
+   Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal=22.dp,vertical=12.dp),horizontalAlignment=Alignment.CenterHorizontally){
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+     IconButton(onClick={scope.launch{drawer.open()}}){Icon(Icons.Default.Menu,"Open navigation",tint=gold)}
+     Text("Honey's Gambit",fontSize=25.sp,color=ink,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif,modifier=Modifier.weight(1f))
+     PlayerAvatar(profile.initials,Modifier.size(42.dp))
+    }
+    Spacer(Modifier.height(18.dp))
+    Row(Modifier.fillMaxWidth().border(1.dp,line.copy(alpha=.65f),RoundedCornerShape(50)).background(panel.copy(alpha=.9f),RoundedCornerShape(50)).padding(4.dp)){
+     Box(Modifier.weight(1f).background(if(darkMode)gold else Color.Transparent,RoundedCornerShape(50)).clickable{darkMode=true}.padding(vertical=10.dp),contentAlignment=Alignment.Center){
+      Text("Dark Espresso",color=if(darkMode)Color(0xFF251A12) else muted,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+     }
+     Box(Modifier.weight(1f).background(if(!darkMode)gold else Color.Transparent,RoundedCornerShape(50)).clickable{darkMode=false}.padding(vertical=10.dp),contentAlignment=Alignment.Center){
+      Text("Cream Marble",color=if(!darkMode)Color(0xFF251A12) else muted,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+     }
+    }
+    Spacer(Modifier.height(22.dp))
+    Text("A little strategy. A lifetime of memories.",color=muted,fontSize=14.sp,textAlign=TextAlign.Center)
+    Spacer(Modifier.height(24.dp))
+    Box(Modifier.fillMaxWidth().height(62.dp).background(Brush.horizontalGradient(listOf(Color(0xFFF2D27E),Color(0xFFD49A37))),RoundedCornerShape(50)).clickable(onClick=onPlay),contentAlignment=Alignment.Center){
+     Row(verticalAlignment=Alignment.CenterVertically){Text("♛",color=Color(0xFF302014),fontSize=25.sp);Spacer(Modifier.width(12.dp));Text("Play Chess",color=Color(0xFF302014),fontSize=19.sp,fontWeight=FontWeight.Bold)}
+    }
+    Spacer(Modifier.height(16.dp))
+    Card(onClick=onLove,modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(22.dp),border=BorderStroke(1.dp,line),colors=CardDefaults.cardColors(containerColor=panel),elevation=CardDefaults.cardElevation(0.dp)){
+     Row(Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=20.dp),verticalAlignment=Alignment.CenterVertically){
+      Box(Modifier.size(62.dp).border(1.dp,line,RoundedCornerShape(16.dp)).background(tile,RoundedCornerShape(16.dp)),contentAlignment=Alignment.Center){Icon(Icons.Default.FavoriteBorder,null,tint=gold,modifier=Modifier.size(29.dp))}
+      Spacer(Modifier.width(16.dp))
+      Column(Modifier.weight(1f)){Text("Play with my Love",color=ink,fontSize=19.sp,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif,fontWeight=FontWeight.Bold);Spacer(Modifier.height(5.dp));Text("A private match, wherever you are.",color=muted,fontSize=12.sp)}
+      Icon(Icons.Default.ChevronRight,null,tint=gold)
+     }
+    }
+    Spacer(Modifier.height(18.dp))
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+     PremiumTile("Vs. Computer","Practice your game",Icons.Default.Computer,Modifier.weight(1f),onComputer,panel,tile,ink,muted,line,gold)
+     PremiumTile("Puzzles","Train your tactics",Icons.Default.Extension,Modifier.weight(1f),onPuzzles,panel,tile,ink,muted,line,gold)
+    }
+    Spacer(Modifier.height(12.dp))
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+     PremiumTile("Learn","Openings and lessons",Icons.Default.School,Modifier.weight(1f),onLearn,panel,tile,ink,muted,line,gold)
+     PremiumTile("Our Story","The story behind the gambit",Icons.Default.AutoStories,Modifier.weight(1f),onOurStory,panel,tile,ink,muted,line,gold)
+    }
+    Spacer(Modifier.height(26.dp))
+    Text("LOVE AT FIRST CHECKMATE",color=gold,fontSize=10.sp,letterSpacing=2.sp,fontWeight=FontWeight.SemiBold)
+    Spacer(Modifier.height(18.dp))
    }
-   Spacer(Modifier.height(12.dp))
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
-    PremiumTile("Learn","Openings and lessons",Icons.Default.School,Modifier.weight(1f),onLearn)
-    PremiumTile("Our story","The story behind the gambit",Icons.Default.AutoStories,Modifier.weight(1f),onOurStory)
-   }
-   Spacer(Modifier.height(26.dp))
-   Text("Love at First Checkmate",color=HoneyTaupe,fontSize=12.sp,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif)
-   Spacer(Modifier.height(16.dp))
   }
  }
- if(notice.isNotBlank())AlertDialog(onDismissRequest=onDismissNotice,confirmButton={TextButton(onClick=onDismissNotice){Text("Close",color=HoneyGold)}},title={Text("Coming soon",color=HoneyEspresso)},text={Text(notice,color=HoneyTaupe)},containerColor=HoneyWhite)
- if(page.isNotBlank())AlertDialog(onDismissRequest={page=""},confirmButton={TextButton(onClick={page=""}){Text("Close",color=HoneyGold)}},title={Text(if(page=="profile")"Player profile" else "Your analytics",color=HoneyEspresso)},text={Column{if(page=="profile"){Text(profile.name,color=HoneyEspresso);Text("Gender: ${profile.gender}",color=HoneyTaupe);Text("Country: ${profile.country}",color=HoneyTaupe);Text(accountEmail,color=HoneyTaupe)}else Text("Match history and performance insights will appear as recorded games are added.",color=HoneyTaupe)}},containerColor=HoneyWhite)
+ if(notice.isNotBlank())AlertDialog(onDismissRequest=onDismissNotice,confirmButton={TextButton(onClick=onDismissNotice){Text("Close",color=gold)}},title={Text("Coming soon",color=ink)},text={Text(notice,color=muted)},containerColor=panel)
+ if(page.isNotBlank())AlertDialog(onDismissRequest={page=""},confirmButton={TextButton(onClick={page=""}){Text("Close",color=gold)}},title={Text(if(page=="profile")"Player profile" else "Your analytics",color=ink)},text={Column{if(page=="profile"){Text(profile.name,color=ink);Text("Gender: \${profile.gender}",color=muted);Text("Country: \${profile.country}",color=muted);Text(accountEmail,color=muted)}else Text("Performance insights will appear as completed games are recorded.",color=muted)}},containerColor=panel)
 }
+
 @Composable
-private fun PremiumTile(title:String,subtitle:String,icon:androidx.compose.ui.graphics.vector.ImageVector,modifier:Modifier,onClick:()->Unit){
- Card(onClick=onClick,modifier=modifier.height(126.dp),shape=RoundedCornerShape(20.dp),colors=CardDefaults.cardColors(containerColor=HoneyWhite),elevation=CardDefaults.cardElevation(4.dp)){
-  Column(Modifier.fillMaxSize().padding(15.dp),verticalArrangement=Arrangement.Center){
-   Icon(icon,null,tint=HoneyEspresso,modifier=Modifier.size(25.dp));Spacer(Modifier.height(10.dp))
-   Text(title,color=HoneyEspresso,fontWeight=FontWeight.SemiBold);Text(subtitle,color=HoneyTaupe,fontSize=11.sp)
+private fun PremiumTile(title:String,subtitle:String,icon:androidx.compose.ui.graphics.vector.ImageVector,modifier:Modifier,onClick:()->Unit,surface:Color,iconSurface:Color,primaryText:Color,secondaryText:Color,border:Color,gold:Color){
+ Card(onClick=onClick,modifier=modifier.height(154.dp),shape=RoundedCornerShape(22.dp),border=BorderStroke(1.dp,border.copy(alpha=.8f)),colors=CardDefaults.cardColors(containerColor=surface),elevation=CardDefaults.cardElevation(0.dp)){
+  Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.Center){
+   Box(Modifier.size(48.dp).background(iconSurface,RoundedCornerShape(13.dp)).border(1.dp,border.copy(alpha=.65f),RoundedCornerShape(13.dp)),contentAlignment=Alignment.Center){Icon(icon,null,tint=gold,modifier=Modifier.size(25.dp))}
+   Spacer(Modifier.height(12.dp))
+   Text(title,color=primaryText,fontSize=17.sp,fontFamily=androidx.compose.ui.text.font.FontFamily.Serif,fontWeight=FontWeight.Bold)
+   Spacer(Modifier.height(3.dp));Text(subtitle,color=secondaryText,fontSize=11.sp,lineHeight=15.sp)
   }
  }
 }
