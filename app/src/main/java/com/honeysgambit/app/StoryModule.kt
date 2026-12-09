@@ -724,7 +724,7 @@ fun StoryPlayer(
                                     thirdMoveRevealed = false
                                     replayPly = 4
                                     showChapterPicker = false
-                                    if (item.id == 1) audio.restartFromBeginning() else audio.playChapter(item.id)
+                                    if (item.id == 1) audio.restartFromBeginning()
                                     scope.launch { store.setLastChapter(item.id) }
                                 }
                             },
