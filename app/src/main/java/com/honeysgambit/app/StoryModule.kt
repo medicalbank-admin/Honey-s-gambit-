@@ -223,6 +223,7 @@ fun StoryPlayer(
     var sceneIndex by remember { mutableIntStateOf(0) }
     var thirdMoveRevealed by remember { mutableStateOf(false) }
     var replayPly by remember { mutableIntStateOf(4) }
+    var showChapterPicker by remember { mutableStateOf(false) }
     val replayFrames = remember { buildGambitReplayFrames() }
 
     val chapter = storyChapters[chapterIndex]
@@ -269,6 +270,10 @@ fun StoryPlayer(
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { showChapterPicker = true },
+                    modifier = Modifier.semantics { contentDescription = "Choose an unlocked story chapter" }) {
+                    Text("CHAPTERS", color = Color(0xFFFFE4B1), fontSize = 10.sp)
+                }
                 TextButton(onClick = {
                     scope.launch { store.setMuted(!progress.audioMuted) }
                 }, modifier = Modifier.semantics {
@@ -337,6 +342,44 @@ fun StoryPlayer(
             }
         }
     }
+
+    if (showChapterPicker) {
+        AlertDialog(
+            onDismissRequest = { showChapterPicker = false },
+            containerColor = Color(0xFF211D1B),
+            title = { Text("OUR STORY", color = Color(0xFFF2A93B)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    storyChapters.forEach { item ->
+                        val available = item.id in progress.unlockedChapters || item.unlockCondition == UnlockCondition.Always
+                        TextButton(
+                            onClick = {
+                                if (available) {
+                                    chapterIndex = item.id - 1
+                                    sceneIndex = 0
+                                    thirdMoveRevealed = false
+                                    replayPly = 4
+                                    showChapterPicker = false
+                                    scope.launch { store.setLastChapter(item.id) }
+                                }
+                            },
+                            enabled = available,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (available) "${item.id}. ${item.title}" else "${item.id}. ${item.title}  ·  LOCKED",
+                                color = if (available) Color(0xFFFFF6E5) else Color(0xFF827B72)
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showChapterPicker = false }) { Text("CLOSE", color = Color(0xFFF2A93B)) }
+            }
+        )
+    }
+
 }
 
 @Composable
