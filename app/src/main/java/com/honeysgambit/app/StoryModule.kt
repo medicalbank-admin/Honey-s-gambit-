@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +22,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -247,22 +245,8 @@ private fun StorySceneArtwork(
     reducedMotion: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val rain = rememberInfiniteTransition(label = "story_rain")
-    val animatedRainOffset by rain.animateFloat(0f, 36f,
-        animationSpec = infiniteRepeatable(tween(1200), repeatMode = androidx.compose.animation.core.RepeatMode.Restart),
-        label = "rain_offset")
-    val rainOffset = if (reducedMotion) 0f else animatedRainOffset
-    val cameraZoom = remember(background, reducedMotion) { Animatable(1f) }
-    LaunchedEffect(background, reducedMotion) {
-        cameraZoom.snapTo(1f)
-        if (!reducedMotion && (background == StoryBackground.RAIN_CORRIDOR || background == StoryBackground.CHECKMATE)) {
-            cameraZoom.animateTo(1.06f, animationSpec = tween(18_000, easing = LinearEasing))
-        }
-    }
-    Canvas(modifier.graphicsLayer {
-        scaleX = cameraZoom.value
-        scaleY = cameraZoom.value
-    }) {
+    val rainOffset = 0f
+    Canvas(modifier) {
         val w = size.width
         val h = size.height
         val colors = when (background) {
