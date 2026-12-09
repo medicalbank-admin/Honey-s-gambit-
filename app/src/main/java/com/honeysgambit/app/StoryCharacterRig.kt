@@ -188,13 +188,15 @@ private fun DrawScope.drawHer(cx: Float, floor: Float, height: Float, scene: Sto
             Size(headR * 1.92f, headR * 1.88f))
         val eyeY = head.y + headR * .10f
         val eyeWidth = headR * .58f
-        val eyeOpen = when (scene) {
+        val expressionOpen = when (scene) {
             StoryBackground.GAMBIT_BOARD -> 1.18f
             StoryBackground.HOSTEL_CHESS -> 1.10f
             StoryBackground.CHALLENGE -> .88f
             StoryBackground.CHECKMATE, StoryBackground.HONEYCOMB -> .92f
             else -> 1f
         }
+        val blinkScale = if (sin(phase * .25f) > .96f) .08f else 1f
+        val eyeOpen = expressionOpen * blinkScale
         for (side in listOf(-1f, 1f)) {
             val ex = head.x + side * headR * .43f
             val eye = Path().apply {
