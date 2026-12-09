@@ -353,7 +353,7 @@ fun StoryPlayer(
         }
     }
 
-    LaunchedEffect(Unit) { audio.restartFromBeginning() }
+    LaunchedEffect(Unit) { audio.restartFromBeginning(preserveRainIntro = true) }
     LaunchedEffect(chapter.id) {
         if (chapter.id > 1) audio.playChapter(chapter.id)
     }
