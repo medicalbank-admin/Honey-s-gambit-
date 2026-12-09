@@ -672,3 +672,57 @@ private fun StoryReplayBoard(fen: String, moveLabel: String) {
         }
     }
 }
+
+
+@Composable
+fun StoryAudioSettingsDialog(
+    store: StoryProgressStore,
+    audio: StoryAudioController,
+    onDismiss: () -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val progress by store.progress.collectAsState(initial = StoryProgress())
+    var musicVolume by remember(progress.musicVolume) { mutableFloatStateOf(progress.musicVolume) }
+    var ambienceVolume by remember(progress.ambienceVolume) { mutableFloatStateOf(progress.ambienceVolume) }
+    LaunchedEffect(progress.audioMuted) { audio.setMuted(progress.audioMuted) }
+    LaunchedEffect(progress.musicMuted) { audio.setMusicMuted(progress.musicMuted) }
+    LaunchedEffect(progress.ambienceMuted) { audio.setAmbienceMuted(progress.ambienceMuted) }
+    LaunchedEffect(progress.musicVolume) { audio.setMusicVolume(progress.musicVolume) }
+    LaunchedEffect(progress.ambienceVolume) { audio.setAmbienceVolume(progress.ambienceVolume) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF211D1B),
+        title = { Text("STORY AUDIO SETTINGS", color = Color(0xFFF2A93B)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Master mute", color = Color(0xFFFFF6E5), modifier = Modifier.weight(1f))
+                    Switch(checked = progress.audioMuted, onCheckedChange = { scope.launch { store.setMuted(it) } })
+                }
+                Divider(color = Color(0x55F2A93B))
+                Text("MUSIC VOLUME", color = Color(0xFFFFF6E5), fontWeight = FontWeight.Bold)
+                Slider(value = musicVolume, onValueChange = { musicVolume = it },
+                    onValueChangeFinished = { scope.launch { store.setVolumes(musicVolume, ambienceVolume) } },
+                    valueRange = 0f..1f)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Mute music", color = Color(0xFFFFF6E5), modifier = Modifier.weight(1f))
+                    Switch(checked = progress.musicMuted, onCheckedChange = {
+                        scope.launch { store.setChannelMuted(StoryAudioChannel.MUSIC, it) }
+                    })
+                }
+                Divider(color = Color(0x55F2A93B))
+                Text("AMBIENCE & EFFECTS VOLUME", color = Color(0xFFFFF6E5), fontWeight = FontWeight.Bold)
+                Slider(value = ambienceVolume, onValueChange = { ambienceVolume = it },
+                    onValueChangeFinished = { scope.launch { store.setVolumes(musicVolume, ambienceVolume) } },
+                    valueRange = 0f..1f)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Mute ambience & effects", color = Color(0xFFFFF6E5), modifier = Modifier.weight(1f))
+                    Switch(checked = progress.ambienceMuted, onCheckedChange = {
+                        scope.launch { store.setChannelMuted(StoryAudioChannel.AMBIENCE_SFX, it) }
+                    })
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("DONE", color = Color(0xFFF2A93B)) } }
+    )
+}
