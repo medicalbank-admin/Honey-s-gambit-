@@ -78,7 +78,7 @@ private fun DrawScope.drawGentleman(cx: Float, floor: Float, height: Float, scen
         else -> 0f
     }
     val rightHandX = cx + height * (.18f + armReach)
-    val halfWave = if (scene == StoryBackground.CALENDAR_COURTYARD) maxOf(0f, sin(phase * 2f)) * height * .075f else 0f
+    val halfWave = if (scene == StoryBackground.CALENDAR_COURTYARD) maxOf(0f, sin(phase * 6.28318f)) * height * .075f else 0f
     val rightHandY = if (scene == StoryBackground.GAMBIT_BOARD) floor - height * .42f else shoulderY + height * .19f - halfWave
     val tieSway = if (scene == StoryBackground.RAIN_CORRIDOR || scene == StoryBackground.CALENDAR_COURTYARD) 0f else sin(phase) * height * .006f
 
