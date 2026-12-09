@@ -338,9 +338,9 @@ fun StoryPlayer(
         }
     }
 
+    LaunchedEffect(Unit) { audio.restartFromBeginning() }
     LaunchedEffect(chapter.id) {
-        audio.resume()
-        audio.playChapter(chapter.id)
+        if (chapter.id > 1) audio.playChapter(chapter.id)
     }
     LaunchedEffect(progress.audioMuted) { audio.setMuted(progress.audioMuted) }
     LaunchedEffect(progress.musicVolume) { audio.setMusicVolume(progress.musicVolume) }
@@ -550,6 +550,7 @@ fun StoryPlayer(
                                     thirdMoveRevealed = false
                                     replayPly = 4
                                     showChapterPicker = false
+                                    if (item.id == 1) audio.restartFromBeginning() else audio.playChapter(item.id)
                                     scope.launch { store.setLastChapter(item.id) }
                                 }
                             },
