@@ -1034,7 +1034,8 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     chess.isMated -> "CHECKMATE"
                     chess.isStaleMate || chess.isDraw -> "DRAW"
                     flagFall -> "TIME OUT"
-                    manualGameOver != null -> manualGameOver!!
+                    manualGameOver == "Draw agreed" -> "DRAW"
+                    manualGameOver != null -> "RESIGNATION"
                     else -> "GAME OVER"
                 }
                 val gameResult = when {
