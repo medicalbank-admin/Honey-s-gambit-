@@ -1091,7 +1091,6 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         appLifecycleOwner.lifecycle.addObserver(observer)
         onDispose { appLifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val storyProgress by storyStore.progress.collectAsState(initial = StoryProgress())
     var persistedStoryProgress by remember { mutableStateOf<StoryProgress?>(null) }
     LaunchedEffect(storyStore) { persistedStoryProgress = storyStore.progress.first() }
     val anniversaryToday = remember { isStoryAnniversaryToday() }
