@@ -569,7 +569,8 @@ fun StoryPlayer(
             Column(Modifier.fillMaxWidth().background(Color(0xD91A1718), RoundedCornerShape(16.dp))
                 .border(1.dp, Color(0x66F2A93B), RoundedCornerShape(16.dp)).padding(18.dp)) {
                 Text("CHAPTER ${chapter.id} OF 7", color = Color(0xFFF2A93B), fontSize = 9.sp, letterSpacing = 2.sp)
-                Text(chapter.title, color = Color(0xFFFFF6E5), fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
+                Text(chapter.title, color = Color(0xFFFFF6E5), fontSize = 23.sp, fontWeight = FontWeight.SemiBold,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
                 if (chapter.id == 2) {
                     Text("NOVEMBER  →  DECEMBER  →  JANUARY  →  FEBRUARY",
                         color = Color(0xFFF2A93B), fontSize = 8.sp, letterSpacing = 1.sp)
