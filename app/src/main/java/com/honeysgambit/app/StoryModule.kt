@@ -363,10 +363,28 @@ fun StoryPlayer(
     LaunchedEffect(progress.musicMuted) { audio.setMusicMuted(progress.musicMuted) }
     LaunchedEffect(progress.ambienceMuted) { audio.setAmbienceMuted(progress.ambienceMuted) }
     LaunchedEffect(scene.id) { audio.duckForCaption() }
-    LaunchedEffect(chapter.id) {
-        if (chapter.id == 7) {
-            kotlinx.coroutines.delay(16_500L)
-            audio.playEffect("story_sfx_honey_drop")
+    LaunchedEffect(chapter.id, isResumed) {
+        when (chapter.id) {
+            2 -> repeat(4) {
+                kotlinx.coroutines.delay(4_000L)
+                if (isResumed) audio.playEffect("story_sfx_page_turn")
+            }
+            3 -> repeat(2) {
+                kotlinx.coroutines.delay(5_000L)
+                if (isResumed) audio.playEffect("story_sfx_wood_click")
+            }
+            4 -> {
+                kotlinx.coroutines.delay(6_500L)
+                if (isResumed) audio.playEffect("story_sfx_clock_tick")
+            }
+            6 -> {
+                kotlinx.coroutines.delay(14_000L)
+                if (isResumed) audio.playEffect("story_sfx_final_piece")
+            }
+            7 -> {
+                kotlinx.coroutines.delay(16_500L)
+                if (isResumed) audio.playEffect("story_sfx_honey_drop")
+            }
         }
     }
     LaunchedEffect(chapterIndex, sceneIndex, isResumed) {
