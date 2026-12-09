@@ -100,13 +100,13 @@ fun GameOverDialog(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         Button(
-                            onClick = onNewFiveMinute,
+                            onClick = onRematch,
                             modifier = Modifier.weight(1f).height(46.dp),
                             shape = RoundedCornerShape(9.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEAEAEA), contentColor = DialogInk)
                         ) { Text("Rematch", fontWeight = FontWeight.Bold) }
                         Button(
-                            onClick = onRematch,
+                            onClick = onNewFiveMinute,
                             modifier = Modifier.weight(1f).height(46.dp),
                             shape = RoundedCornerShape(9.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEAEAEA), contentColor = DialogInk)
