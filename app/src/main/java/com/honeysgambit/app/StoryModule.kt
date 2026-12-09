@@ -660,22 +660,14 @@ private fun StoryReplayBoard(fen: String, moveLabel: String) {
                     repeat(8) { col ->
                         val square = Square.valueOf("${('A'.code + col).toChar()}${8 - row}")
                         val piece = board.getPiece(square)
-                        val white = piece.name.startsWith("WHITE")
-                        val glyph = when (piece.name) {
-                            "WHITE_KING" -> "♔"; "WHITE_QUEEN" -> "♕"; "WHITE_ROOK" -> "♖"
-                            "WHITE_BISHOP" -> "♗"; "WHITE_KNIGHT" -> "♘"; "WHITE_PAWN" -> "♙"
-                            "BLACK_KING" -> "♚"; "BLACK_QUEEN" -> "♛"; "BLACK_ROOK" -> "♜"
-                            "BLACK_BISHOP" -> "♝"; "BLACK_KNIGHT" -> "♞"; "BLACK_PAWN" -> "♟"
-                            else -> ""
-                        }
                         Box(
                             Modifier.weight(1f).fillMaxHeight()
                                 .background(if ((row + col) % 2 == 0) Color(0xFFE9DFC9) else Color(0xFF806F5B)),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (glyph.isNotEmpty()) Text(glyph,
-                                color = if (white) Color(0xFFFFF3D9) else Color(0xFF24211D),
-                                fontSize = 21.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            if (piece != com.github.bhlangonijr.chesslib.Piece.NONE) {
+                                ChessPieceArt(piece, Modifier.fillMaxSize(), fontSizeSp = 22)
+                            }
                         }
                     }
                 }
