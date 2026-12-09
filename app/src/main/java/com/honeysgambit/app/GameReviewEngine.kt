@@ -21,7 +21,9 @@ data class EnginePositionEvaluation(
     /** Centipawns from White's perspective: positive favors White, negative favors Black. */
     val evaluationCpWhite: Int,
     /** Best move in UCI notation, for example e2e4 or e7e8q. */
-    val bestMoveUci: String
+    val bestMoveUci: String,
+    /** Optional strong alternatives supplied by an engine MultiPV search. */
+    val greatMovesUci: Set<String> = emptySet()
 )
 
 /** Adapt the existing JNI Stockfish wrapper to this small interface. */
@@ -82,6 +84,7 @@ class GameReviewEngine(
             val evalAfterForMover = after.evaluationCpWhite * sign
             val cpl = max(0, evalBeforeForMover - evalAfterForMover)
             val best = normalizeUci(move.uci) == normalizeUci(before.bestMoveUci)
+            val great = before.greatMovesUci.any { normalizeUci(it) == normalizeUci(move.uci) }
 
             val sacrifice = brilliantEnabled &&
                 best &&
@@ -92,6 +95,7 @@ class GameReviewEngine(
                 move.isBookMove -> MoveClassification.BOOK
                 sacrifice -> MoveClassification.BRILLIANT
                 best -> MoveClassification.BEST
+                great -> MoveClassification.GREAT
                 cpl <= 20 -> MoveClassification.EXCELLENT
                 cpl <= 50 -> MoveClassification.GOOD
                 cpl <= 100 -> MoveClassification.INACCURACY
