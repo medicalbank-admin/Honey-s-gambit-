@@ -1,0 +1,413 @@
+package com.honeysgambit.app
+
+import android.content.Context
+import android.provider.Settings
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.github.bhlangonijr.chesslib.Board
+import com.github.bhlangonijr.chesslib.Square
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.storyDataStore by preferencesDataStore(name = "honey_story_progress")
+
+enum class StoryAudioChannel { MUSIC, AMBIENCE_SFX }
+
+data class AudioCue(
+    val assetName: String,
+    val channel: StoryAudioChannel,
+    val startAtMillis: Long = 0L,
+    val volume: Float = 1f,
+    val exclusive: Boolean = false
+)
+
+sealed interface UnlockCondition {
+    data object Always : UnlockCondition
+    data object FirstGamePlayed : UnlockCondition
+    data object FirstWinOrLoss : UnlockCondition
+    data class GamesPlayed(val count: Int) : UnlockCondition
+}
+
+data class StoryScene(
+    val id: String,
+    val durationMillis: Long,
+    val caption: String,
+    val gentlemanState: String,
+    val herState: String,
+    val background: StoryBackground,
+    val audioCues: List<AudioCue> = emptyList()
+)
+
+enum class StoryBackground { RAIN_CORRIDOR, CALENDAR_COURTYARD, HOSTEL_CHESS, CHALLENGE, GAMBIT_BOARD, CHECKMATE, HONEYCOMB }
+
+data class ReplayFrame(
+    val ply: Int,
+    val san: String,
+    val uci: String,
+    val fen: String
+)
+
+data class ReplayScene(val pgn: String, val frames: List<ReplayFrame>)
+
+data class StoryChapter(
+    val id: Int,
+    val title: String,
+    val durationSeconds: Int,
+    val scenes: List<StoryScene>,
+    val unlockCondition: UnlockCondition
+)
+
+data class StoryProgress(
+    val storySeen: Boolean = false,
+    val lastChapter: Int = 1,
+    val unlockedChapters: Set<Int> = setOf(1, 2, 3, 4),
+    val audioMuted: Boolean = false,
+    val gamesPlayed: Int = 0,
+    val hasFirstWinOrLoss: Boolean = false
+)
+
+enum class StoryGameResult { WIN, LOSS, DRAW, ABANDONED }
+
+class StoryProgressStore(private val context: Context) {
+    private object Keys {
+        val seen = booleanPreferencesKey("story_seen")
+        val chapter = intPreferencesKey("last_chapter")
+        val unlocked = stringSetPreferencesKey("unlocked_chapters")
+        val muted = booleanPreferencesKey("audio_muted")
+        val games = intPreferencesKey("games_played")
+        val firstResult = booleanPreferencesKey("has_first_win_or_loss")
+    }
+
+    val progress: Flow<StoryProgress> = context.storyDataStore.data.map { prefs ->
+        StoryProgress(
+            storySeen = prefs[Keys.seen] ?: false,
+            lastChapter = (prefs[Keys.chapter] ?: 1).coerceIn(1, 7),
+            unlockedChapters = (prefs[Keys.unlocked] ?: setOf("1", "2", "3", "4"))
+                .mapNotNull { it.toIntOrNull() }.filter { it in 1..7 }.toSet(),
+            audioMuted = prefs[Keys.muted] ?: false,
+            gamesPlayed = prefs[Keys.games] ?: 0,
+            hasFirstWinOrLoss = prefs[Keys.firstResult] ?: false
+        )
+    }
+
+    suspend fun markSeen() { context.storyDataStore.edit { it[Keys.seen] = true } }
+    suspend fun setLastChapter(chapter: Int) {
+        context.storyDataStore.edit { it[Keys.chapter] = chapter.coerceIn(1, 7) }
+    }
+    suspend fun setMuted(muted: Boolean) {
+        context.storyDataStore.edit { it[Keys.muted] = muted }
+    }
+    suspend fun recordCompletedGame(result: StoryGameResult) {
+        if (result == StoryGameResult.ABANDONED) return
+        context.storyDataStore.edit { prefs ->
+            val count = (prefs[Keys.games] ?: 0) + 1
+            prefs[Keys.games] = count
+            val unlocked = (prefs[Keys.unlocked] ?: setOf("1", "2", "3", "4")).toMutableSet()
+            unlocked.add("5")
+            if (result == StoryGameResult.WIN || result == StoryGameResult.LOSS) {
+                unlocked.add("6")
+                prefs[Keys.firstResult] = true
+            }
+            if (count >= 10) unlocked.add("7")
+            prefs[Keys.unlocked] = unlocked
+        }
+    }
+
+    suspend fun resetPlayback() {
+        // Deliberately does not clear milestone unlocks or the story-seen flag.
+        context.storyDataStore.edit { it[Keys.chapter] = 1 }
+    }
+}
+
+const val HONEYS_GAMBIT_PGN = """
+[Event "The Gambit"]
+[Date "2021.11.14"]
+[White "The Gentleman"]
+[Black "Her"]
+[Result "*"]
+
+1. e4 e5 2. Qh5 Nc6 3. Qxf7+ Kxf7 *
+"""
+
+fun buildGambitReplayFrames(): List<ReplayFrame> {
+    val board = Board()
+    val moves = listOf(
+        Triple("e4", "e2e4", 1), Triple("e5", "e7e5", 2),
+        Triple("Qh5", "d1h5", 3), Triple("Nc6", "b8c6", 4),
+        Triple("Qxf7+", "h5f7", 5), Triple("Kxf7", "e8f7", 6)
+    )
+    val frames = mutableListOf(ReplayFrame(0, "Start", "", board.fen))
+    moves.forEach { (san, uci, ply) ->
+        val from = Square.valueOf(uci.substring(0, 2).uppercase())
+        val to = Square.valueOf(uci.substring(2, 4).uppercase())
+        val move = board.legalMoves().firstOrNull { it.from == from && it.to == to }
+            ?: error("Invalid story replay move: $uci")
+        board.doMove(move)
+        frames.add(ReplayFrame(ply, san, uci, board.fen))
+    }
+    return frames
+}
+
+private val storyChapters = listOf(
+    StoryChapter(1, "14 November 2021", 20, listOf(
+        StoryScene("first_sighting", 20_000, "14 November 2021. It was raining. I saw her for the first time. I didn't say a word.",
+            "STILL_IN_RAIN", "WALK_PAST", StoryBackground.RAIN_CORRIDOR)
+    ), UnlockCondition.Always),
+    StoryChapter(2, "The Months of Silence", 20, listOf(
+        StoryScene("months_silence", 20_000, "For months, I found reasons to be near her. Never the courage to speak.",
+            "HALF_WAVE_THEN_DROP", "WALK_PAST", StoryBackground.CALENDAR_COURTYARD)
+    ), UnlockCondition.Always),
+    StoryChapter(3, "The Board in the Hostel", 15, listOf(
+        StoryScene("hostel_board", 15_000, "Then one evening — she was playing chess.",
+            "HESITATE_THEN_APPROACH", "SIT_AND_PLAY", StoryBackground.HOSTEL_CHESS)
+    ), UnlockCondition.Always),
+    StoryChapter(4, "The Challenge", 15, listOf(
+        StoryScene("the_challenge", 15_000, "'Fancy a game?' She smiled. 'You're on.'",
+            "GESTURE_TO_CHAIR", "AMUSED_AND_SLIDE_BOARD", StoryBackground.CHALLENGE)
+    ), UnlockCondition.Always),
+    StoryChapter(5, "The Gambit", 35, listOf(
+        StoryScene("queen_sacrifice", 35_000, "On move three, I gave away my queen. Not because I had to — because I wanted her to win.",
+            "SACRIFICE_QUEEN", "CAPTURE_QUEEN", StoryBackground.GAMBIT_BOARD)
+    ), UnlockCondition.FirstGamePlayed),
+    StoryChapter(6, "Checkmate, Willingly", 20, listOf(
+        StoryScene("cinematic_continuation", 20_000, "I lost the game. I won something far better.",
+            "QUIET_EXHALE", "WARM_GAZE_AND_SETTLE", StoryBackground.CHECKMATE)
+    ), UnlockCondition.FirstWinOrLoss),
+    StoryChapter(7, "Honey's Gambit", 20, listOf(
+        StoryScene("title_card", 20_000, "For my wife — the queen I'd sacrifice again, every time.",
+            "TITLE_SILHOUETTE", "TITLE_SILHOUETTE", StoryBackground.HONEYCOMB)
+    ), UnlockCondition.GamesPlayed(10))
+)
+
+private fun systemReduceMotion(context: Context): Boolean = runCatching {
+    Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+}.getOrDefault(false)
+
+@Composable
+fun StoryPlayer(
+    store: StoryProgressStore,
+    onContinueToPlay: () -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val progress by store.progress.collectAsState(initial = StoryProgress())
+    val reduceMotion = remember { systemReduceMotion(context) }
+    var chapterIndex by remember { mutableIntStateOf(0) }
+    var sceneIndex by remember { mutableIntStateOf(0) }
+    var thirdMoveRevealed by remember { mutableStateOf(false) }
+    var transitionPulse by remember { mutableFloatStateOf(0f) }
+
+    val chapter = storyChapters[chapterIndex]
+    val scene = chapter.scenes[sceneIndex]
+    val unlocked = chapter.id in progress.unlockedChapters || chapter.unlockCondition == UnlockCondition.Always
+
+    fun exitStory() {
+        scope.launch { store.markSeen() }
+        onContinueToPlay()
+    }
+
+    fun nextScene() {
+        if (chapter.id == 5 && !thirdMoveRevealed) return
+        if (sceneIndex < chapter.scenes.lastIndex) {
+            sceneIndex++
+        } else if (chapterIndex < storyChapters.lastIndex) {
+            val next = storyChapters[chapterIndex + 1]
+            if (next.id in progress.unlockedChapters || next.unlockCondition == UnlockCondition.Always) {
+                chapterIndex++
+                sceneIndex = 0
+                thirdMoveRevealed = false
+                scope.launch { store.setLastChapter(next.id) }
+            } else {
+                exitStory()
+            }
+        } else {
+            exitStory()
+        }
+    }
+
+    LaunchedEffect(chapterIndex, sceneIndex) {
+        if (chapter.id != 5) {
+            kotlinx.coroutines.delay(scene.durationMillis)
+            nextScene()
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Color(0xFF111018))) {
+        StorySceneArtwork(
+            background = scene.background,
+            reducedMotion = reduceMotion,
+            modifier = Modifier.fillMaxSize().clickable { nextScene() }
+        )
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = {
+                    scope.launch { store.setMuted(!progress.audioMuted) }
+                }, modifier = Modifier.semantics {
+                    contentDescription = if (progress.audioMuted) "Unmute story audio" else "Mute story audio"
+                }) {
+                    Text(if (progress.audioMuted) "♪ OFF" else "♪ ON", color = Color(0xFFFFE4B1), fontSize = 12.sp)
+                }
+                TextButton(onClick = ::exitStory, modifier = Modifier.semantics { contentDescription = "Skip story and continue to play" }) {
+                    Text("SKIP", color = Color(0xFFFFE4B1), fontSize = 12.sp, letterSpacing = 1.5.sp)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            Column(Modifier.fillMaxWidth().background(Color(0xD91A1718), RoundedCornerShape(16.dp))
+                .border(1.dp, Color(0x66F2A93B), RoundedCornerShape(16.dp)).padding(18.dp)) {
+                Text("CHAPTER ${chapter.id} OF 7", color = Color(0xFFF2A93B), fontSize = 9.sp, letterSpacing = 2.sp)
+                Text(chapter.title, color = Color(0xFFFFF6E5), fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(10.dp))
+                Text(scene.caption, color = Color(0xFFFFF6E5), fontSize = 15.sp, lineHeight = 23.sp,
+                    textAlign = TextAlign.Start)
+                if (chapter.id == 5) {
+                    Spacer(Modifier.height(14.dp))
+                    if (!thirdMoveRevealed) {
+                        Button(onClick = { thirdMoveRevealed = true },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF2A93B), contentColor = Color(0xFF3B2412))) {
+                            Text("WATCH THE THIRD MOVE", fontWeight = FontWeight.Bold)
+                        }
+                    } else {
+                        Text("1. e4 e5   2. Qh5 Nc6   3. Qxf7+ Kxf7", color = Color(0xFFFFD58C), fontSize = 12.sp)
+                        Text("Her king captures the queen. The game continues beyond this remembered moment.",
+                            color = Color(0xFFFFF6E5), fontSize = 11.sp)
+                        Button(onClick = ::nextScene, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF2A93B), contentColor = Color(0xFF3B2412))) {
+                            Text("CONTINUE", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = {
+                    chapterIndex = 0
+                    sceneIndex = 0
+                    thirdMoveRevealed = false
+                    scope.launch { store.resetPlayback() }
+                }, modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF3B2412)),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFFFF6E5), contentColor = Color(0xFF3B2412))) {
+                    Text("Replay", fontWeight = FontWeight.Bold)
+                }
+                Button(onClick = ::exitStory, modifier = Modifier.weight(1.45f).heightIn(min = 52.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF2A93B), contentColor = Color(0xFF3B2412))) {
+                    Text("Continue to Play", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StorySceneArtwork(
+    background: StoryBackground,
+    reducedMotion: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val rain = rememberInfiniteTransition(label = "story_rain")
+    val rainOffset by rain.animateFloat(0f, 36f,
+        animationSpec = infiniteRepeatable(tween(if (reducedMotion) 1 else 1200), repeatMode = androidx.compose.animation.core.RepeatMode.Restart),
+        label = "rain_offset")
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val colors = when (background) {
+            StoryBackground.RAIN_CORRIDOR, StoryBackground.CALENDAR_COURTYARD -> listOf(Color(0xFF34404E), Color(0xFF171C29), Color(0xFF100F17))
+            StoryBackground.HOSTEL_CHESS, StoryBackground.CHALLENGE -> listOf(Color(0xFF644A35), Color(0xFF28202A), Color(0xFF100F17))
+            StoryBackground.GAMBIT_BOARD -> listOf(Color(0xFF3A2B25), Color(0xFF1C171A), Color(0xFF100F17))
+            StoryBackground.CHECKMATE -> listOf(Color(0xFF51402D), Color(0xFF211B22), Color(0xFF100F17))
+            StoryBackground.HONEYCOMB -> listOf(Color(0xFF6A431D), Color(0xFF241A1D), Color(0xFF100F17))
+        }
+        drawRect(brush = Brush.verticalGradient(colors))
+        // Warm corridor lamps and reflective floor highlights.
+        if (background == StoryBackground.RAIN_CORRIDOR || background == StoryBackground.CALENDAR_COURTYARD) {
+            for (i in 0..3) {
+                val x = w * (0.14f + i * 0.24f)
+                drawCircle(Color(0x44F2A93B), w * .09f, Offset(x, h * .34f))
+                drawCircle(Color(0x99F2A93B), w * .012f, Offset(x, h * .34f))
+                drawLine(Color(0x55E8B86C), Offset(x, h * .62f), Offset(x - 22f, h), 2f)
+            }
+        }
+        if (background == StoryBackground.RAIN_CORRIDOR || background == StoryBackground.CALENDAR_COURTYARD ||
+            background == StoryBackground.HOSTEL_CHESS) {
+            for (i in 0..115) {
+                val x = ((i * 83f) % w)
+                val y = ((i * 47f + rainOffset * (1f + (i % 4) * .15f)) % h)
+                drawLine(Color(0x88B9D1E8), Offset(x, y), Offset(x - 5f, y + 17f), if (i % 5 == 0) 1.5f else .8f)
+            }
+            drawRect(Color(0x304A5568))
+        }
+        when (background) {
+            StoryBackground.HOSTEL_CHESS, StoryBackground.CHALLENGE, StoryBackground.GAMBIT_BOARD -> {
+                val boardW = w * .76f
+                val cell = boardW / 8f
+                val left = (w - boardW) / 2f
+                val top = h * .30f
+                for (r in 0..7) for (c in 0..7) {
+                    drawRect(if ((r + c) % 2 == 0) Color(0xFFE9DFC9) else Color(0xFF806F5B),
+                        Offset(left + c * cell, top + r * cell), androidx.compose.ui.geometry.Size(cell, cell))
+                }
+                drawRect(Color(0xFFE0BC69), Offset(left, top), androidx.compose.ui.geometry.Size(boardW, boardW), style = Stroke(3f))
+                if (background == StoryBackground.GAMBIT_BOARD) {
+                    drawCircle(Color(0x88F2A93B), cell * .38f, Offset(left + cell * 5.5f, top + cell * 1.5f))
+                }
+            }
+            StoryBackground.HONEYCOMB -> {
+                val radius = w * .085f
+                for (row in -2..7) for (col in -1..6) {
+                    val cx = col * radius * 1.72f + if (row % 2 == 0) 0f else radius * .86f
+                    val cy = row * radius * 1.5f + h * .25f
+                    val path = Path()
+                    for (k in 0..5) {
+                        val angle = Math.PI / 3.0 * k
+                        val p = Offset(cx + kotlin.math.cos(angle).toFloat() * radius, cy + kotlin.math.sin(angle).toFloat() * radius)
+                        if (k == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+                    }
+                    path.close()
+                    drawPath(path, Color(0x33F2A93B), style = Stroke(2f))
+                }
+            }
+            else -> Unit
+        }
+        // Abstract silhouettes are intentionally understated until the authored rigs are installed.
+        if (background != StoryBackground.HONEYCOMB) {
+            val centerX = w * .5f
+            val baseY = h * .69f
+            drawCircle(Color(0xFF1C1410), w * .055f, Offset(centerX - w * .16f, baseY - h * .22f))
+            drawRect(Color(0xFF2E2A28), Offset(centerX - w * .23f, baseY - h * .16f),
+                androidx.compose.ui.geometry.Size(w * .14f, h * .25f))
+            drawCircle(Color(0xFF0E0C0B), w * .06f, Offset(centerX + w * .17f, baseY - h * .23f))
+            drawOval(Color(0xFF0E0C0B), Offset(centerX + w * .08f, baseY - h * .18f),
+                androidx.compose.ui.geometry.Size(w * .19f, h * .34f))
+            drawOval(Color(0xFF6B4A2E), Offset(centerX + w * .135f, baseY - h * .245f),
+                androidx.compose.ui.geometry.Size(w * .07f, h * .018f))
+        }
+    }
+}
