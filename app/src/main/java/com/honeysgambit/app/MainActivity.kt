@@ -12,6 +12,8 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -1039,7 +1041,7 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
 private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.height(104.dp).background(Panel, RoundedCornerShape(14.dp))
         .border(1.dp, Gold.copy(alpha = .22f), RoundedCornerShape(14.dp))
-        .clickable(onClick = onClick).padding(12.dp),
+        .clickable(onClick = onClick).semantics { contentDescription = "$title. $subtitle" }.padding(12.dp),
         verticalArrangement = Arrangement.Center) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(icon, color = Gold, fontSize = 20.sp)
