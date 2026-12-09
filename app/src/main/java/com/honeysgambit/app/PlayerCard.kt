@@ -30,10 +30,10 @@ fun PlayerCard(
     clock: Int,
     active: Boolean,
     modifier: Modifier = Modifier,
-    rating: Int = 658,
+    rating: Int? = null,
     countryFlag: String = "🇵🇰",
     capturedPieces: String = "♟ ♞ ♝",
-    materialAdvantage: Int = 7
+    materialAdvantage: Int = 0
 ) {
     Row(
         modifier = modifier
@@ -64,7 +64,7 @@ fun PlayerCard(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "$name ($rating)",
+                text = if (rating != null) "$name ($rating)" else name,
                 color = Color.White,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
