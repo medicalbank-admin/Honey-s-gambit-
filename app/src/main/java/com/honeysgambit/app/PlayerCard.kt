@@ -23,8 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Chess.com-inspired player strip. Captured-piece glyphs are display placeholders;
- * connect them to the captured-piece list from the chess engine when available.
+ * Chess.com-inspired player strip using a bundled avatar fallback and live match capture data.
  */
 @Composable
 fun PlayerCard(
