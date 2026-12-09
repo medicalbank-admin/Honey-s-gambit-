@@ -439,8 +439,8 @@ private fun StorySceneArtwork(
             StoryBackground.HONEYCOMB -> {
                 val radius = w * .085f
                 for (row in -2..7) for (col in -1..6) {
-                    val cx = col * radius * 1.72f + if (row % 2 == 0) 0f else radius * .86f
-                    val cy = row * radius * 1.5f + h * .25f
+                    val cx = col.toFloat() * radius * 1.72f + if (row % 2 == 0) 0f else radius * .86f
+                    val cy = row.toFloat() * radius * 1.5f + h * .25f
                     val path = Path()
                     for (k in 0..5) {
                         val angle = Math.PI / 3.0 * k
