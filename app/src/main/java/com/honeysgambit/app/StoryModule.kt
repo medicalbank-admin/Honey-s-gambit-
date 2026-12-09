@@ -376,6 +376,11 @@ fun StoryPlayer(
                 Spacer(Modifier.height(10.dp))
                 Text(scene.caption, color = Color(0xFFFFF6E5), fontSize = 15.sp, lineHeight = 23.sp,
                     textAlign = TextAlign.Start)
+                if (chapter.id == 7) {
+                    Text("HONEY'S GAMBIT", color = Color(0xFFF2A93B), fontSize = 25.sp,
+                        fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+                }
                 if (chapter.id == 5) {
                     Spacer(Modifier.height(14.dp))
                     StoryReplayBoard(fen = replayFrames[replayPly].fen, moveLabel = replayFrames[replayPly].san)
@@ -421,12 +426,12 @@ fun StoryPlayer(
                     replayPly = 4
                     audio.restartFromBeginning()
                     scope.launch { store.resetPlayback() }
-                }, modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                }, modifier = Modifier.weight(1f).heightIn(min = 52.dp).semantics { contentDescription = "Replay the story from Chapter 1" },
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF3B2412)),
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFFFF6E5), contentColor = Color(0xFF3B2412))) {
                     Text("Replay", fontWeight = FontWeight.Bold)
                 }
-                Button(onClick = ::exitStory, modifier = Modifier.weight(1.45f).heightIn(min = 52.dp),
+                Button(onClick = ::exitStory, modifier = Modifier.weight(1.45f).heightIn(min = 52.dp).semantics { contentDescription = "Continue to play chess" },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF2A93B), contentColor = Color(0xFF3B2412))) {
                     Text("Continue to Play", fontWeight = FontWeight.Bold)
                 }
@@ -519,9 +524,10 @@ private fun StorySceneArtwork(
     modifier: Modifier = Modifier
 ) {
     val rain = rememberInfiniteTransition(label = "story_rain")
-    val rainOffset by rain.animateFloat(0f, 36f,
-        animationSpec = infiniteRepeatable(tween(if (reducedMotion) 1 else 1200), repeatMode = androidx.compose.animation.core.RepeatMode.Restart),
+    val animatedRainOffset by rain.animateFloat(0f, 36f,
+        animationSpec = infiniteRepeatable(tween(1200), repeatMode = androidx.compose.animation.core.RepeatMode.Restart),
         label = "rain_offset")
+    val rainOffset = if (reducedMotion) 0f else animatedRainOffset
     Canvas(modifier) {
         val w = size.width
         val h = size.height
