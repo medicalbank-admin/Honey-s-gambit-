@@ -380,6 +380,8 @@ fun StoryPlayer(
     var replayPly by remember { mutableIntStateOf(4) }
     var showChapterPicker by remember { mutableStateOf(false) }
     var showAudioSettings by remember { mutableStateOf(false) }
+    var cinematicFrames by remember { mutableStateOf<List<ReplayFrame>>(emptyList()) }
+    var cinematicFrameIndex by remember { mutableIntStateOf(0) }
     var editMusicVolume by remember { mutableFloatStateOf(progress.musicVolume) }
     var editAmbienceVolume by remember { mutableFloatStateOf(progress.ambienceVolume) }
     var sceneRemainingMillis by remember(sceneIndex, chapterIndex) { mutableLongStateOf(0L) }
@@ -417,6 +419,36 @@ fun StoryPlayer(
     LaunchedEffect(Unit) { audio.restartFromBeginning(preserveRainIntro = true) }
     LaunchedEffect(chapter.id) {
         if (chapter.id > 1) audio.playChapter(chapter.id)
+    }
+    LaunchedEffect(chapter.id) {
+        if (chapter.id == 6) {
+            val frames = withContext(Dispatchers.Default) { generateCinematicBlackMate() }
+            cinematicFrames = frames
+            cinematicFrameIndex = 0
+            if (frames.isNotEmpty()) {
+                if (reduceMotion) {
+                    cinematicFrameIndex = frames.lastIndex
+                } else {
+                    val step = maxOf(1, frames.lastIndex / 35)
+                    for (index in frames.indices step step) {
+                        while (!isResumed) kotlinx.coroutines.delay(100L)
+                        cinematicFrameIndex = index
+                        var frameDelay = 180L
+                        while (frameDelay > 0L) {
+                            if (isResumed) {
+                                val part = minOf(30L, frameDelay)
+                                kotlinx.coroutines.delay(part)
+                                if (isResumed) frameDelay -= part
+                            } else kotlinx.coroutines.delay(100L)
+                        }
+                    }
+                    cinematicFrameIndex = frames.lastIndex
+                }
+            }
+        } else {
+            cinematicFrames = emptyList()
+            cinematicFrameIndex = 0
+        }
     }
     LaunchedEffect(progress.audioMuted) { audio.setMuted(progress.audioMuted) }
     LaunchedEffect(progress.musicVolume) { audio.setMusicVolume(progress.musicVolume) }
@@ -537,8 +569,12 @@ fun StoryPlayer(
                     textAlign = TextAlign.Start)
                 if (chapter.id == 6) {
                     Spacer(Modifier.height(12.dp))
-                    StoryReplayBoard(fen = CINEMATIC_CHECKMATE_FEN, moveLabel = "CINEMATIC RECONSTRUCTION · CHECKMATE")
-                    Text("This final position is a cinematic illustration, not a record of the original game's remaining moves.",
+                    val frame = cinematicFrames.getOrNull(cinematicFrameIndex)
+                    StoryReplayBoard(
+                        fen = frame?.fen ?: CINEMATIC_CHECKMATE_FEN,
+                        moveLabel = frame?.let { "CINEMATIC MOVE ${it.ply}" } ?: "CINEMATIC CHECKMATE"
+                    )
+                    Text("A legal cinematic continuation from the queen capture — not a record of the original game's remaining moves.",
                         color = Color(0xFFBDB3A7), fontSize = 10.sp, lineHeight = 14.sp)
                 }
                 if (chapter.id == 7) {
@@ -838,7 +874,7 @@ private fun StoryReplayBoard(fen: String, moveLabel: String) {
         Modifier.fillMaxWidth().background(Color(0xFF211D1B), RoundedCornerShape(10.dp)).padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("THE REMEMBERED OPENING  ·  $moveLabel", color = Color(0xFFF2A93B),
+        Text("CHESS REPLAY  ·  $moveLabel", color = Color(0xFFF2A93B),
             fontSize = 8.sp, letterSpacing = 1.sp)
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
