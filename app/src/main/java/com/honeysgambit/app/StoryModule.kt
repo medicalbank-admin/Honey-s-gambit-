@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
 import java.util.Calendar
+import kotlin.random.Random
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -40,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import com.github.bhlangonijr.chesslib.Board
 import com.github.bhlangonijr.chesslib.Square
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -212,6 +215,63 @@ fun buildGambitReplayFrames(): List<ReplayFrame> {
         frames.add(ReplayFrame(ply, san, uci, board.fen))
     }
     return frames
+}
+
+/**
+ * Creates a deterministic, legal cinematic continuation from the remembered Kxf7 position.
+ * It is explicitly not represented as the historical game record.
+ */
+fun generateCinematicBlackMate(startFen: String = buildGambitReplayFrames().last().fen): List<ReplayFrame> {
+    fun materialForBlack(position: Board): Int {
+        var score = 0
+        for (square in Square.values()) {
+            val piece = position.getPiece(square)
+            if (piece == com.github.bhlangonijr.chesslib.Piece.NONE) continue
+            val value = when {
+                piece.name.endsWith("PAWN") -> 100
+                piece.name.endsWith("KNIGHT") -> 320
+                piece.name.endsWith("BISHOP") -> 335
+                piece.name.endsWith("ROOK") -> 500
+                piece.name.endsWith("QUEEN") -> 900
+                else -> 20_000
+            }
+            score += if (piece.name.startsWith("BLACK")) value else -value
+        }
+        return score
+    }
+
+    repeat(64) { attempt ->
+        val board = Board()
+        board.loadFromFen(startFen)
+        val random = Random(20211114 + attempt * 7919)
+        val frames = mutableListOf(ReplayFrame(0, "After Kxf7", "", board.fen))
+        for (ply in 1..120) {
+            if (board.isMated) {
+                if (board.fen.split(" ").getOrNull(1) == "w") return frames
+                break
+            }
+            if (board.isDraw || board.isStaleMate) break
+            val legal = board.legalMoves()
+            if (legal.isEmpty()) break
+            val sideToMove = board.fen.split(" ").getOrNull(1)
+            val move = if (sideToMove == "b") {
+                val candidates = legal.shuffled(random).take(minOf(4, legal.size))
+                candidates.maxByOrNull { candidate ->
+                    val trial = Board()
+                    trial.loadFromFen(board.fen)
+                    trial.doMove(candidate)
+                    materialForBlack(trial) + if (trial.isKingAttacked) 65 else 0
+                } ?: legal.random(random)
+            } else {
+                legal.random(random)
+            }
+            val uci = "${move.from.toString().lowercase()}-${move.to.toString().lowercase()}"
+            board.doMove(move)
+            frames.add(ReplayFrame(ply, uci, uci, board.fen))
+            if (board.isMated && board.fen.split(" ").getOrNull(1) == "w") return frames
+        }
+    }
+    return emptyList()
 }
 
 private val storyChapters = listOf(
