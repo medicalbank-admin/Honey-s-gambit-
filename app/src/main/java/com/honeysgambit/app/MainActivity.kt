@@ -501,6 +501,24 @@ private fun StartupAnimation(
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3A202A), Color(0xFF12121A), Color(0xFF080A10)))),
         contentAlignment = Alignment.Center) {
         Box(Modifier.size(260.dp).background(Brush.radialGradient(listOf(Gold.copy(alpha = glow * .35f), Color.Transparent)), RoundedCornerShape(50)))
+        Canvas(Modifier.size(270.dp)) {
+            val radius = size.minDimension * .105f
+            for (row in -1..1) for (col in -1..1) {
+                val cx = size.width * .5f + col * radius * 1.72f + if (row % 2 == 0) 0f else radius * .86f
+                val cy = size.height * .5f + row * radius * 1.5f
+                val hex = Path()
+                for (side in 0..5) {
+                    val angle = Math.PI / 3.0 * side
+                    val point = Offset(
+                        cx + kotlin.math.cos(angle).toFloat() * radius,
+                        cy + kotlin.math.sin(angle).toFloat() * radius
+                    )
+                    if (side == 0) hex.moveTo(point.x, point.y) else hex.lineTo(point.x, point.y)
+                }
+                hex.close()
+                drawPath(hex, Gold.copy(alpha = glow * .42f), style = Stroke(width = 2f))
+            }
+        }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("♛", color = Color(0xFFFFE5B6), fontSize = 94.sp,
                 modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale },
