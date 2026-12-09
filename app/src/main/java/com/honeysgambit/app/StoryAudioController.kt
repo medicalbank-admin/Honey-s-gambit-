@@ -2,6 +2,8 @@ package com.honeysgambit.app
 
 import android.content.Context
 import android.net.Uri
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -15,7 +17,7 @@ import kotlinx.coroutines.launch
 /**
  * Two independent playback buses: one continuous score deck and one ambience/SFX deck.
  * Audio files are optional during development; missing resources fail silently and are
- * reported by StoryAssetAudit so the player never crashes on an incomplete asset pack.
+ * ignored safely so the player never crashes on an incomplete asset pack.
  */
 class StoryAudioController(context: Context) {
     private val appContext = context.applicationContext
@@ -26,6 +28,14 @@ class StoryAudioController(context: Context) {
     )
     private val ambiencePlayer = ExoPlayer.Builder(appContext).build()
     private val effectPlayers = mutableMapOf<String, ExoPlayer>()
+    private val audioAttributes = AudioAttributes.Builder()
+        .setUsage(C.USAGE_MEDIA)
+        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+        .build()
+
+    init {
+        (musicPlayers + ambiencePlayer).forEach { it.setAudioAttributes(audioAttributes, true) }
+    }
 
     private var activeMusic = 0
     private var currentMusicName = ""
@@ -182,6 +192,7 @@ class StoryAudioController(context: Context) {
             if (effectPlayers.containsKey(name)) return@forEach
             val uri = rawUri(name) ?: return@forEach
             val player = ExoPlayer.Builder(appContext).build()
+            player.setAudioAttributes(audioAttributes, true)
             player.volume = 0f
             player.setMediaItem(MediaItem.fromUri(uri))
             player.prepare()
@@ -192,7 +203,9 @@ class StoryAudioController(context: Context) {
     fun playEffect(resourceName: String) {
         if (muted || ambienceMuted) return
         val uri = rawUri(resourceName) ?: return
-        val player = effectPlayers.getOrPut(resourceName) { ExoPlayer.Builder(appContext).build() }
+        val player = effectPlayers.getOrPut(resourceName) {
+            ExoPlayer.Builder(appContext).build().also { it.setAudioAttributes(audioAttributes, true) }
+        }
         if (player.mediaItemCount == 0) {
             player.setMediaItem(MediaItem.fromUri(uri))
             player.prepare()
