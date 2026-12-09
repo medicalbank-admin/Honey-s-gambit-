@@ -19,8 +19,41 @@ internal fun DrawScope.drawStoryCharacterRigs(background: StoryBackground, phase
     val w = size.width
     val h = size.height
     val t = phase * (2f * Math.PI.toFloat())
+    if (background == StoryBackground.HONEYCOMB) {
+        drawTitleSilhouettes(w, h, t)
+        return
+    }
     drawGentleman(w * .34f, h * .82f, h * .52f, background, t)
     drawHer(w * .69f, h * .82f, h * .52f, background, t)
+}
+
+private fun DrawScope.drawTitleSilhouettes(w: Float, h: Float, phase: Float) {
+    val glow = .42f + .12f * sin(phase)
+    val gold = Color(0xFFF2A93B).copy(alpha = glow)
+    val base = h * .82f
+    val scale = h * .52f
+    val gx = w * .37f
+    val hx = w * .66f
+    drawCircle(gold, scale * .075f, Offset(gx, base - scale * .83f))
+    val gentleman = Path().apply {
+        moveTo(gx - scale * .12f, base - scale * .68f)
+        lineTo(gx + scale * .12f, base - scale * .68f)
+        lineTo(gx + scale * .09f, base - scale * .34f)
+        lineTo(gx - scale * .09f, base - scale * .34f)
+        close()
+    }
+    drawPath(gentleman, gold)
+    drawLine(gold, Offset(gx - scale * .055f, base - scale * .34f), Offset(gx - scale * .06f, base), scale * .055f, cap = StrokeCap.Round)
+    drawLine(gold, Offset(gx + scale * .055f, base - scale * .34f), Offset(gx + scale * .06f, base), scale * .055f, cap = StrokeCap.Round)
+    drawCircle(gold, scale * .078f, Offset(hx, base - scale * .84f))
+    val abaya = Path().apply {
+        moveTo(hx - scale * .08f, base - scale * .69f)
+        cubicTo(hx - scale * .22f, base - scale * .48f, hx - scale * .22f, base - scale * .12f, hx - scale * .26f, base)
+        cubicTo(hx - scale * .08f, base + scale * .015f, hx + scale * .16f, base + scale * .01f, hx + scale * .24f, base)
+        cubicTo(hx + scale * .20f, base - scale * .18f, hx + scale * .17f, base - scale * .50f, hx + scale * .08f, base - scale * .69f)
+        close()
+    }
+    drawPath(abaya, gold)
 }
 
 private fun DrawScope.drawGentleman(cx: Float, floor: Float, height: Float, scene: StoryBackground, phase: Float) {
