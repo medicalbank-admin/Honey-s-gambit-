@@ -426,7 +426,19 @@ fun StoryPlayer(
         StorySceneArtwork(
             background = scene.background,
             reducedMotion = reduceMotion,
-            modifier = Modifier.fillMaxSize().clickable { nextScene() }
+            modifier = Modifier.fillMaxSize()
+                .semantics {
+                    contentDescription = when (scene.background) {
+                        StoryBackground.RAIN_CORRIDOR -> "Rainy campus corridor at dusk. The Gentleman stands still in a charcoal three-piece suit while Her passes in a black abaya and niqab; only her warm brown eyes are visible."
+                        StoryBackground.CALENDAR_COURTYARD -> "The months of silence. The Gentleman in his charcoal suit and Her in her flowing black abaya pass through a rain-softened courtyard."
+                        StoryBackground.HOSTEL_CHESS -> "Warm hostel room with a chessboard and string lights. Her sits with her black abaya pooled around her; the Gentleman approaches."
+                        StoryBackground.CHALLENGE -> "The Gentleman gestures toward an empty chair. Her responds with expressive warm brown eyes, her face respectfully covered by a niqab."
+                        StoryBackground.GAMBIT_BOARD -> "The queen sacrifice chessboard. The Gentleman reaches toward the board; Her watches with only her eyes visible."
+                        StoryBackground.CHECKMATE -> "The cinematic checkmate tableau. Her abaya settles as the Gentleman stands composed in his three-piece suit."
+                        StoryBackground.HONEYCOMB -> "Honeycomb title card with the silhouettes of the Gentleman and Her."
+                    }
+                }
+                .clickable { nextScene() }
         )
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
