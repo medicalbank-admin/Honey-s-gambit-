@@ -3,6 +3,7 @@ package com.honeysgambit.app
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
+import java.util.Calendar
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -238,6 +239,55 @@ private val storyChapters = listOf(
 private fun systemReduceMotion(context: Context): Boolean = runCatching {
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 }.getOrDefault(false)
+
+
+fun isStoryAnniversaryToday(): Boolean {
+    val calendar = Calendar.getInstance()
+    return calendar.get(Calendar.MONTH) == Calendar.NOVEMBER &&
+        calendar.get(Calendar.DAY_OF_MONTH) == 14
+}
+
+@Composable
+fun StoryAnniversaryCard(onReplay: () -> Unit, onContinue: () -> Unit) {
+    val context = LocalContext.current
+    val audio = remember(context) { StoryAudioController(context) }
+    val years = (Calendar.getInstance().get(Calendar.YEAR) - 2021).coerceAtLeast(1)
+    LaunchedEffect(Unit) { audio.playAnniversaryRain() }
+    DisposableEffect(audio) {
+        onDispose { audio.release() }
+    }
+    Box(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(
+            listOf(Color(0xFF303B49), Color(0xFF191B27), Color(0xFF100F17))
+        )).padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("14 NOVEMBER", color = Color(0xFFF2A93B), fontSize = 10.sp, letterSpacing = 3.sp)
+            Spacer(Modifier.height(18.dp))
+            Text("$years years ago today…", color = Color(0xFFFFF6E5), fontSize = 28.sp,
+                fontWeight = FontWeight.Light, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(12.dp))
+            Text("It was raining. And everything began with a glance.",
+                color = Color(0xFFE1D6C9), fontSize = 14.sp, textAlign = TextAlign.Center, lineHeight = 22.sp)
+            Spacer(Modifier.height(34.dp))
+            Button(onClick = {
+                audio.fadeOutAndPause(500L) { onReplay() }
+            }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                .semantics { contentDescription = "Replay our love story" },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF2A93B), contentColor = Color(0xFF3B2412))) {
+                Text("REPLAY OUR STORY", fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = {
+                audio.fadeOutAndPause(500L) { onContinue() }
+            }, modifier = Modifier.heightIn(min = 48.dp)
+                .semantics { contentDescription = "Continue to the chess app" }) {
+                Text("CONTINUE TO PLAY", color = Color(0xFFFFF6E5))
+            }
+        }
+    }
+}
 
 @Composable
 fun StoryPlayer(
