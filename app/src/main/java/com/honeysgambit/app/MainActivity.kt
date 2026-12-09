@@ -94,7 +94,7 @@ private fun playChessFeedback(context: Context, event: String) {
 }
 
 @Composable
-private fun ChessPieceArt(piece: Piece, modifier: Modifier = Modifier) {
+internal fun ChessPieceArt(piece: Piece, modifier: Modifier = Modifier, fontSizeSp: Int = 34) {
     // Every piece is drawn inside its own Compose grid cell. No independent
     // world coordinates, perspective projection, or mesh scaling are involved.
     val isWhite = piece.name.startsWith("WHITE")
@@ -108,8 +108,8 @@ private fun ChessPieceArt(piece: Piece, modifier: Modifier = Modifier) {
         Text(
             text = glyph,
             color = pieceColor,
-            fontSize = 34.sp,
-            lineHeight = 36.sp,
+            fontSize = fontSizeSp.sp,
+            lineHeight = (fontSizeSp + 2).sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             style = androidx.compose.ui.text.TextStyle(
@@ -124,7 +124,7 @@ private fun ChessPieceArt(piece: Piece, modifier: Modifier = Modifier) {
     }
 }
 
-private fun pieceGlyph(piece: Piece): String = when (piece.name) {
+internal fun pieceGlyph(piece: Piece): String = when (piece.name) {
     "WHITE_KING" -> "♔"
     "WHITE_QUEEN" -> "♕"
     "WHITE_ROOK" -> "♖"
