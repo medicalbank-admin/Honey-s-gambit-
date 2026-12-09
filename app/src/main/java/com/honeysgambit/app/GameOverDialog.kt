@@ -27,6 +27,7 @@ fun GameOverDialog(
     heading: String,
     result: String,
     onRematch: () -> Unit,
+    onNewFiveMinute: () -> Unit,
     onReturnToDashboard: () -> Unit,
     moveHistory: List<String>
 ) {
@@ -99,7 +100,7 @@ fun GameOverDialog(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         Button(
-                            onClick = onRematch,
+                            onClick = onNewFiveMinute,
                             modifier = Modifier.weight(1f).height(46.dp),
                             shape = RoundedCornerShape(9.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEAEAEA), contentColor = DialogInk)
