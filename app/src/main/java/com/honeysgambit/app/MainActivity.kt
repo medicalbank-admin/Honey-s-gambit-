@@ -14,9 +14,6 @@ import android.os.VibratorManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -32,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Menu
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.first
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -489,47 +485,19 @@ private fun PlayerAvatar(initials: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun StartupLoadingScreen() {
-    Box(
-        Modifier.fillMaxSize().background(Night),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("⬡", color = Gold, fontSize = 64.sp)
-            Text("HONEY'S GAMBIT", color = Ivory, fontSize = 18.sp,
-                fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text("LOVE AT FIRST CHECKMATE", color = Gold, fontSize = 9.sp, letterSpacing = 2.sp)
-        }
-    }
-}
-
-@Composable
-private fun StartupAnimation(
-    durationMillis: Long = 2300L,
-    audio: StoryAudioController,
-    playRain: Boolean,
-    onFinished: () -> Unit
-) {
-    val context = LocalContext.current
-    val reduceMotion = remember { systemReduceMotion(context) }
-    var visible by remember { mutableStateOf(false) }
-    val transition = rememberInfiniteTransition(label = "startup")
-    val animatedGlow by transition.animateFloat(.25f, .9f,
-        infiniteRepeatable(tween(850, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "startupGlow")
-    val glow = if (reduceMotion) .55f else animatedGlow
-    val animatedScale by animateFloatAsState(if (visible) 1f else .72f, tween(900, easing = FastOutSlowInEasing), label = "startupScale")
-    val scale = if (reduceMotion) 1f else animatedScale
+private fun HoneycombSplashScreen(onFinished: () -> Unit) {
     LaunchedEffect(Unit) {
-        if (playRain) audio.playAnniversaryRain()
-        visible = true
-        kotlinx.coroutines.delay(durationMillis)
+        kotlinx.coroutines.delay(2_000L)
         onFinished()
     }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF3A202A), Color(0xFF12121A), Color(0xFF080A10)))),
-        contentAlignment = Alignment.Center) {
-        Box(Modifier.size(260.dp).background(Brush.radialGradient(listOf(Gold.copy(alpha = glow * .35f), Color.Transparent)), RoundedCornerShape(50)))
-        Canvas(Modifier.size(270.dp)) {
-            val radius = size.minDimension * .105f
+    Box(
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(Color(0xFF35232A), Color(0xFF15151B), Color(0xFF090A0F)))
+        ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.size(220.dp)) {
+            val radius = size.minDimension * .12f
             for (row in -1..1) for (col in -1..1) {
                 val cx = size.width * .5f + col.toFloat() * radius * 1.72f + if (row % 2 == 0) 0f else radius * .86f
                 val cy = size.height * .5f + row.toFloat() * radius * 1.5f
@@ -543,16 +511,17 @@ private fun StartupAnimation(
                     if (side == 0) hex.moveTo(point.x, point.y) else hex.lineTo(point.x, point.y)
                 }
                 hex.close()
-                drawPath(hex, Gold.copy(alpha = glow * .42f), style = Stroke(width = 2f))
+                drawPath(hex, Gold.copy(alpha = .65f), style = Stroke(width = 2.2f))
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("♛", color = Color(0xFFFFE5B6), fontSize = 94.sp,
-                modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale },
-                style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Gold.copy(alpha = glow), Offset.Zero, 30f)))
-            Spacer(Modifier.height(16.dp))
-            Text("HONEY'S GAMBIT", color = Ivory, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 3.sp)
-            Text("LOVE AT FIRST CHECKMATE", color = Gold, fontSize = 9.sp, letterSpacing = 3.sp)
+            Text("♛", color = Color(0xFFFFE5B6), fontSize = 82.sp,
+                style = androidx.compose.ui.text.TextStyle(shadow = Shadow(Gold.copy(alpha = .55f), Offset.Zero, 18f)))
+            Spacer(Modifier.height(14.dp))
+            Text("HONEY'S GAMBIT", color = Ivory, fontSize = 21.sp,
+                fontWeight = FontWeight.ExtraBold, letterSpacing = 2.4.sp)
+            Spacer(Modifier.height(6.dp))
+            Text("Love at First Checkmate.", color = Gold, fontSize = 11.sp, letterSpacing = 1.2.sp)
         }
     }
 }
@@ -1076,28 +1045,8 @@ private fun MenuTile(icon: String, title: String, subtitle: String, modifier: Mo
 @Composable
 private fun HoneyGambitApp(initialInviteCode: String = "") {
     val context = LocalContext.current
-    val appLifecycleOwner = LocalLifecycleOwner.current
     val storyStore = remember(context) { StoryProgressStore(context) }
-    val storyAudio = remember(context) { StoryAudioController(context) }
-    DisposableEffect(storyAudio) { onDispose { storyAudio.release() } }
-    DisposableEffect(storyAudio, appLifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_STOP -> storyAudio.pause()
-                Lifecycle.Event.ON_START -> storyAudio.resume()
-                else -> Unit
-            }
-        }
-        appLifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { appLifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    var persistedStoryProgress by remember { mutableStateOf<StoryProgress?>(null) }
-    LaunchedEffect(storyStore) { persistedStoryProgress = storyStore.progress.first() }
-    val anniversaryToday = remember { isStoryAnniversaryToday() }
-    var anniversaryDismissed by remember { mutableStateOf(false) }
-    var storyDismissed by remember { mutableStateOf(false) }
     var showStoryFromMenu by remember { mutableStateOf(false) }
-    var showStorySettings by remember { mutableStateOf(false) }
     var authenticated by remember { mutableStateOf(LoveMatchRepository.currentUid != null) }
     var startupComplete by remember { mutableStateOf(false) }
     var profileLoaded by remember { mutableStateOf(false) }
@@ -1265,27 +1214,20 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         onBackground = Ivory, onSurface = Ivory
     )) {
         Surface(Modifier.fillMaxSize(), color = Night) {
-            if (persistedStoryProgress == null) {
-                StartupLoadingScreen()
-            } else if (!startupComplete) {
-                StartupAnimation(
-                    durationMillis = if (persistedStoryProgress?.storySeen == true) 4000L else 2000L,
-                    audio = storyAudio,
-                    playRain = persistedStoryProgress?.storySeen != true,
-                    onFinished = { startupComplete = true }
-                )
-            } else if (persistedStoryProgress?.storySeen != true && !storyDismissed) {
-                StoryPlayer(store = storyStore, audio = storyAudio, onContinueToPlay = { storyDismissed = true })
-            } else if (anniversaryToday && !anniversaryDismissed) {
-                StoryAnniversaryCard(
-                    audio = storyAudio,
-                    onReplay = { anniversaryDismissed = true; showStoryFromMenu = true },
-                    onContinue = { anniversaryDismissed = true }
-                )
+            if (!startupComplete) {
+                HoneycombSplashScreen(onFinished = { startupComplete = true })
             } else if (showStoryFromMenu) {
-                StoryPlayer(store = storyStore, audio = storyAudio, onContinueToPlay = { showStoryFromMenu = false })
+                OurStoryScreen(store = storyStore, onBack = { showStoryFromMenu = false })
             } else if (!authenticated) {
-                EmailAuthScreen(onAuthenticated = { profileLoaded = false; authenticated = true })
+                EmailAuthScreen(
+                    onAuthenticated = { profileLoaded = false; authenticated = true },
+                    onGuestMode = {
+                        authenticated = true
+                        profileLoaded = true
+                        playerProfile = LoveMatchRepository.PlayerProfile("Guest", "Guest", "This device")
+                        showMenu = true
+                    }
+                )
             } else if (!profileLoaded) {
                 Box(Modifier.fillMaxSize().background(Night), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = Gold)
@@ -1301,7 +1243,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     onComputer = { computerMode = true; resetGame(); showMenu = false },
                     onPuzzles = { menuNotice = "Chess puzzles are coming in a future update." },
                     onLearn = { menuNotice = "Guided lessons are coming in a future update." },
-                    onSettings = { showStorySettings = true },
+                    onSettings = { menuNotice = "Game settings are being prepared for a future update." },
                     onOurStory = { showStoryFromMenu = true },
                     notice = menuNotice,
                     onDismissNotice = { menuNotice = "" },
