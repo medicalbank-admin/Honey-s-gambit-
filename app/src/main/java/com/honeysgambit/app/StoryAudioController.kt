@@ -224,6 +224,9 @@ class StoryAudioController(context: Context) {
     }
 
     fun restartFromBeginning() {
+        stopped = false
+        musicPosition = 0L
+        ambiencePosition = 0L
         musicPlayers[activeMusic].seekTo(0L)
         ambiencePlayer.seekTo(0L)
         playChapter(1, restart = true)
