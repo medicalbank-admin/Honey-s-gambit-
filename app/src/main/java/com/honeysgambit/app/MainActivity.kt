@@ -1016,20 +1016,17 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
             } else if (playerProfile == null) {
                 ProfileCompletionScreen(onSaved = { playerProfile = it; profileLoaded = true })
             } else if (showMenu) {
-                DashboardScreen(
-                    onPlay = { showMenu = false; showMatchSetup = true },
-                    onLove = { showMenu = false; showLoveMatch = true },
+                HoneyChessMainScreen(
+                    profile = playerProfile!!,
+                    onPlayChess = { showMenu = false; showMatchSetup = true },
+                    onPlayWithLove = { showMenu = false; showLoveMatch = true },
                     onComputer = { showMenu = false; showMatchSetup = true },
                     onPuzzles = { menuNotice = "Chess puzzles are coming in a future update." },
                     onLearn = { menuNotice = "Guided lessons are coming in a future update." },
+                    onWatch = { menuNotice = "Featured games and analysis are coming in a future update." },
                     onSettings = { menuNotice = "Game settings are being prepared for a future update." },
                     onOurStory = { showStoryFromMenu = true },
-                    notice = menuNotice,
-                    onDismissNotice = { menuNotice = "" },
-                    accountEmail = LoveMatchRepository.currentEmail.orEmpty(),
-                    profile = playerProfile!!,
-                    onProfileUpdate = { playerProfile = it },
-                    onSignOut = {
+                    onLogout = {
                         LoveMatchRepository.signOut()
                         playerProfile = null
                         profileLoaded = false
