@@ -1128,7 +1128,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     }
 
     LaunchedEffect(gameOver, moves, computerMode) {
-        if (gameOver && moves > 0 && !completedGameRecorded) {
+        if (gameOver && moves > 0 && computerMode && !completedGameRecorded) {
             completedGameRecorded = true
             val result = when {
                 chess.isDraw || chess.isStaleMate -> StoryGameResult.DRAW
