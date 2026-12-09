@@ -450,13 +450,28 @@ fun StoryPlayer(
                         Button(onClick = {
                             scope.launch {
                                 for (ply in 5..6) {
-                                    while (!isResumed) kotlinx.coroutines.delay(100)
-                                    kotlinx.coroutines.delay(850)
+                                    var remaining = 850L
+                                    while (remaining > 0L) {
+                                        if (isResumed) {
+                                            val step = minOf(50L, remaining)
+                                            kotlinx.coroutines.delay(step)
+                                            if (isResumed) remaining -= step
+                                        } else {
+                                            kotlinx.coroutines.delay(100L)
+                                        }
+                                    }
                                     replayPly = ply
                                     if (ply == 5) audio.playEffect("story_sfx_queen_slide")
                                     if (ply == 6) {
                                         audio.playEffect("story_sfx_queen_capture_chime")
-                                        kotlinx.coroutines.delay(350)
+                                        var exhaleDelay = 350L
+                                        while (exhaleDelay > 0L) {
+                                            if (isResumed) {
+                                                val step = minOf(50L, exhaleDelay)
+                                                kotlinx.coroutines.delay(step)
+                                                if (isResumed) exhaleDelay -= step
+                                            } else kotlinx.coroutines.delay(100L)
+                                        }
                                         audio.playEffect("story_sfx_gentle_exhale")
                                     }
                                 }
