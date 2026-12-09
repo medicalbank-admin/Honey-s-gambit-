@@ -147,10 +147,17 @@ class StoryAudioController(context: Context) {
         scope.launch {
             val uri = rawUri("story_ambience_ch01") ?: return@launch
             ambienceBaseVolume = .20f
+            currentAmbienceName = "story_ambience_ch01"
             ambiencePlayer.repeatMode = Player.REPEAT_MODE_ONE
+            ambiencePlayer.volume = 0f
             ambiencePlayer.setMediaItem(MediaItem.fromUri(uri))
             ambiencePlayer.prepare()
             ambiencePlayer.playWhenReady = true
+            for (step in 0..24) {
+                val scale = step.toFloat() / 24f
+                ambiencePlayer.volume = ambienceBaseVolume * scale * if (muted || ambienceMuted) 0f else 1f
+                delay(25)
+            }
             applyVolumes()
         }
     }
