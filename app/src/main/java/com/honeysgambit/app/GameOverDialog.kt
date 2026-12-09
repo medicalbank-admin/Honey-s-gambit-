@@ -31,8 +31,8 @@ fun GameOverDialog(
     onReturnToDashboard: () -> Unit,
     moveHistory: List<String>
 ) {
-    var showReview by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    var showPremiumInfo by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val showReview = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val showPremiumInfo = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Dialog(
         onDismissRequest = onReturnToDashboard,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -91,7 +91,7 @@ fun GameOverDialog(
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     Button(
-                        onClick = { showReview = true },
+                        onClick = { showReview.value = true },
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = RoundedCornerShape(9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ChessGreen, contentColor = Color.White)
@@ -135,7 +135,7 @@ fun GameOverDialog(
                     )
                     Spacer(Modifier.height(12.dp))
                     Button(
-                        onClick = { showPremiumInfo = true },
+                        onClick = { showPremiumInfo.value = true },
                         shape = RoundedCornerShape(8.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFEAF5FF),
@@ -148,8 +148,8 @@ fun GameOverDialog(
             }
         }
     }
-    if (showReview) GameReviewDialog(moveHistory) { showReview = false }
-    if (showPremiumInfo) PremiumSetupNotice { showPremiumInfo = false }
+    if (showReview.value) GameReviewDialog(moveHistory) { showReview.value = false }
+    if (showPremiumInfo.value) PremiumSetupNotice { showPremiumInfo.value = false }
 }
 
 @Composable
