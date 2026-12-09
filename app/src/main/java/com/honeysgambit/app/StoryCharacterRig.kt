@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.StrokeCap
 import kotlin.math.sin
 
@@ -148,31 +149,34 @@ private fun DrawScope.drawHer(cx: Float, floor: Float, height: Float, scene: Sto
     val tilt = if (scene == StoryBackground.CHALLENGE) -3f else if (scene == StoryBackground.CHECKMATE) 2f else 0f
 
     // Head covering and niqab: only the eye window is visible.
-    drawCircle(abaya, headR * 1.13f, head)
-    drawOval(Color(0xFF151211), Offset(head.x - headR * .96f, head.y - headR * .98f),
-        Size(headR * 1.92f, headR * 1.88f))
-    val eyeY = head.y + headR * .10f
-    val eyeWidth = headR * .58f
-    val eyeOpen = when (scene) {
-        StoryBackground.GAMBIT_BOARD -> 1.18f
-        StoryBackground.CHALLENGE -> .88f
-        StoryBackground.CHECKMATE, StoryBackground.HONEYCOMB -> .92f
-        else -> 1f
-    }
-    for (side in listOf(-1f, 1f)) {
-        val ex = head.x + side * headR * .43f
-        val eye = Path().apply {
-            moveTo(ex - eyeWidth * .52f, eyeY)
-            quadraticTo(ex, eyeY - headR * .19f * eyeOpen, ex + eyeWidth * .52f, eyeY)
-            quadraticTo(ex, eyeY + headR * .10f, ex - eyeWidth * .52f, eyeY)
-            close()
+    rotate(tilt, pivot = head) {
+        drawCircle(abaya, headR * 1.13f, head)
+        drawOval(Color(0xFF151211), Offset(head.x - headR * .96f, head.y - headR * .98f),
+            Size(headR * 1.92f, headR * 1.88f))
+        val eyeY = head.y + headR * .10f
+        val eyeWidth = headR * .58f
+        val eyeOpen = when (scene) {
+            StoryBackground.GAMBIT_BOARD -> 1.18f
+            StoryBackground.HOSTEL_CHESS -> 1.10f
+            StoryBackground.CHALLENGE -> .88f
+            StoryBackground.CHECKMATE, StoryBackground.HONEYCOMB -> .92f
+            else -> 1f
         }
-        drawPath(eye, Color(0xFFFFE9D1))
-        drawCircle(iris, headR * .095f, Offset(ex, eyeY - headR * .005f))
-        drawCircle(Color(0xFF20150F), headR * .047f, Offset(ex, eyeY))
-        drawCircle(Color(0xFFFFF8E8), headR * .025f, Offset(ex - headR * .025f, eyeY - headR * .035f))
-        drawLine(Color(0xFF211A17), Offset(ex - eyeWidth * .55f, eyeY - headR * .045f),
-            Offset(ex + eyeWidth * .55f, eyeY - headR * .045f), height * .004f)
+        for (side in listOf(-1f, 1f)) {
+            val ex = head.x + side * headR * .43f
+            val eye = Path().apply {
+                moveTo(ex - eyeWidth * .52f, eyeY)
+                quadraticTo(ex, eyeY - headR * .19f * eyeOpen, ex + eyeWidth * .52f, eyeY)
+                quadraticTo(ex, eyeY + headR * .10f, ex - eyeWidth * .52f, eyeY)
+                close()
+            }
+            drawPath(eye, Color(0xFFFFE9D1))
+            drawCircle(iris, headR * .095f, Offset(ex, eyeY - headR * .005f))
+            drawCircle(Color(0xFF20150F), headR * .047f, Offset(ex, eyeY))
+            drawCircle(Color(0xFFFFF8E8), headR * .025f, Offset(ex - headR * .025f, eyeY - headR * .035f))
+            drawLine(Color(0xFF211A17), Offset(ex - eyeWidth * .55f, eyeY - headR * .045f),
+                Offset(ex + eyeWidth * .55f, eyeY - headR * .045f), height * .004f)
+        }
     }
     // The niqab remains opaque below the eye line. No mouth is ever drawn.
 
@@ -229,9 +233,5 @@ private fun DrawScope.drawHer(cx: Float, floor: Float, height: Float, scene: Sto
         drawLine(Color(0x99D7B77A), Offset(cx - height * .18f + flow, hemY - height * .008f),
             Offset(cx + height * .18f + flow, hemY - height * .008f), height * .004f)
     }
-    // Small head tilt is expressed only through the eyes and posture, never a mouth.
-    if (tilt != 0f) {
-        drawLine(sheen, Offset(cx - headR * .8f, head.y + headR * .75f),
-            Offset(cx + headR * .8f, head.y + headR * .75f), height * .003f)
-    }
+    // All expressions remain in the eyes; the lower face stays covered.
 }
