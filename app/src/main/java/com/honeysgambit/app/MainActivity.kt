@@ -792,6 +792,8 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
     }
     LaunchedEffect(myColor) { flipped = myColor == "BLACK" }
     val context = LocalContext.current
+    val storyStore = remember(context) { StoryProgressStore(context) }
+    var completionRecorded by remember(roomCode) { mutableStateOf(false) }
     var serverNow by remember { mutableLongStateOf(LoveMatchRepository.currentServerTimeMillis()) }
     LaunchedEffect(room?.turnStartedAt, room?.turn, room?.whiteMillis, room?.blackMillis) {
         while (room?.isFull == true && room?.status == "ACTIVE") {
@@ -815,6 +817,19 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
         board.isDraw -> "DRAW"
         board.isKingAttacked -> if (whiteTurn) "WHITE KING IN CHECK" else "BLACK KING IN CHECK"
         else -> ""
+    }
+
+    LaunchedEffect(gameResult, room?.isFull) {
+        val finished = gameResult.contains("WINS") || gameResult == "DRAW" || gameResult.startsWith("DRAW ·")
+        if (finished && room?.isFull == true && !completionRecorded) {
+            completionRecorded = true
+            val result = when {
+                gameResult.startsWith("DRAW") -> StoryGameResult.DRAW
+                gameResult.startsWith(myColor) -> StoryGameResult.WIN
+                else -> StoryGameResult.LOSS
+            }
+            storyStore.recordCompletedGame(result)
+        }
     }
     val legalMoves = remember(positionVersion) { board.legalMoves() }
     val destinations = remember(positionVersion, selected) {
@@ -1032,6 +1047,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     var whiteSeconds by remember { mutableIntStateOf(300) }
     var blackSeconds by remember { mutableIntStateOf(300) }
     var flagFall by remember { mutableStateOf(false) }
+    var completedGameRecorded by remember { mutableStateOf(false) }
     var lastMove by remember { mutableStateOf("Your story begins with the first move.") }
     var message by remember { mutableStateOf("White to move") }
     val positionHistory = remember { mutableStateListOf<String>() }
@@ -1058,6 +1074,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         whiteSeconds = selectedMinutes * 60
         blackSeconds = selectedMinutes * 60
         flagFall = false
+        completedGameRecorded = false
         positionHistory.clear()
         clockHistory.clear()
         moveHistory.clear()
@@ -1074,6 +1091,20 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
             chess.isDraw -> "Draw"
             chess.isKingAttacked -> if (chess.sideToMove.name == "WHITE") "White is in check" else "Black is in check"
             else -> if (chess.sideToMove.name == "WHITE") "White to move" else "Black to move"
+        }
+    }
+
+    LaunchedEffect(gameOver, moves, computerMode) {
+        if (gameOver && moves > 0 && !completedGameRecorded) {
+            completedGameRecorded = true
+            val result = when {
+                chess.isDraw || chess.isStaleMate -> StoryGameResult.DRAW
+                computerMode && whiteTurn -> StoryGameResult.LOSS
+                computerMode -> StoryGameResult.WIN
+                whiteTurn -> StoryGameResult.LOSS
+                else -> StoryGameResult.WIN
+            }
+            storyStore.recordCompletedGame(result)
         }
     }
 
