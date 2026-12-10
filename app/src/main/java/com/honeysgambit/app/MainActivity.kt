@@ -861,6 +861,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     var flagFall by remember { mutableStateOf(false) }
     var manualGameOver by remember { mutableStateOf<String?>(null) }
     var completedGameRecorded by remember { mutableStateOf(false) }
+    var engineThinking by remember { mutableStateOf(false) }
     var lastMove by remember { mutableStateOf("Your story begins with the first move.") }
     var message by remember { mutableStateOf("White to move") }
     val positionHistory = remember { mutableStateListOf<String>() }
@@ -961,18 +962,30 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
             val beforeFen = chess.fen
             val candidates = chess.legalMoves()
             if (candidates.isNotEmpty()) {
-                val ranked = candidates.mapNotNull { move ->
-                    runCatching {
-                        val candidate = Board()
-                        candidate.loadFromFen(beforeFen)
-                        candidate.doMove(move)
-                        move to evaluateForBlack(candidate)
-                    }.getOrNull()
+                engineThinking = true
+                val engineMove = try {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        stockfishAnalyzer.analyze(beforeFen).bestMoveUci.lowercase()
+                    }
+                } catch (_: Exception) { "" } finally {
+                    engineThinking = false
                 }
-                if (ranked.isNotEmpty()) {
-                    val bestScore = ranked.maxOf { it.second }
-                    val bestMoves = ranked.filter { it.second >= bestScore - 18 }
-                    val chosen = bestMoves.random().first
+                val chosen = candidates.firstOrNull { it.toString().lowercase() == engineMove }
+                    ?: candidates.mapNotNull { move ->
+                        runCatching {
+                            val candidate = Board()
+                            candidate.loadFromFen(beforeFen)
+                            candidate.doMove(move)
+                            move to evaluateForBlack(candidate)
+                        }.getOrNull()
+                    }.let { ranked ->
+                        if (ranked.isEmpty()) null
+                        else {
+                            val bestScore = ranked.maxOf { it.second }
+                            ranked.filter { it.second >= bestScore - 18 }.random().first
+                        }
+                    }
+                if (chosen != null) {
                     positionHistory.add(chess.fen)
                     clockHistory.add(whiteSeconds to blackSeconds)
                     captureHistory.add(whiteCaptured.toList() to blackCaptured.toList())
@@ -1187,6 +1200,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     lastMoveSquares = lastMoveSquares,
                     checkedKingSquare = checkedKingSquare,
                     isCheck = chess.isKingAttacked,
+                    engineThinking = engineThinking,
                     gameFinished = gameOver,
                     gameOverHeading = gameHeading,
                     gameOverResult = gameResult,
