@@ -1,0 +1,8 @@
+name = "honeys-gambit-match-authority"
+main = "src/index.ts"
+compatibility_date = "2026-12-10"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+FIREBASE_DATABASE_URL = "https://honey-s-gambit-default-rtdb.asia-southeast1.firebasedatabase.app"
+FIREBASE_PROJECT_ID = "honey-s-gambit"
