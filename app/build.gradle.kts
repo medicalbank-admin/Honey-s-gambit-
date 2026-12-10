@@ -9,12 +9,18 @@ android {
     namespace = "com.honeysgambit.app"
     compileSdk = 35
 
+    val ratingApiBaseUrl = System.getenv("RATING_API_BASE_URL") ?: ""
     defaultConfig {
         applicationId = "com.honeysgambit.app"
         minSdk = 24
         targetSdk = 35
         versionCode = 14
         versionName = "1.10.0"
+        buildConfigField("String", "RATING_API_BASE_URL", "\"$ratingApiBaseUrl\"")
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        externalNativeBuild {
+            cmake { cppFlags += listOf("-std=c++17") }
+        }
     }
 
     val releaseStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
@@ -37,16 +43,6 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
-    }
-    val ratingApiBaseUrl = System.getenv("RATING_API_BASE_URL") ?: ""
-    defaultConfig {
-        buildConfigField("String", "RATING_API_BASE_URL", "\"$ratingApiBaseUrl\"")
-    }
-    defaultConfig {
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
-        externalNativeBuild {
-            cmake { cppFlags += listOf("-std=c++17") }
-        }
     }
     externalNativeBuild {
         cmake {
