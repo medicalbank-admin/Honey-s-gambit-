@@ -243,7 +243,7 @@ export default {
     if (url.pathname === "/health" && request.method === "GET") return json({ ok: true, service: "Honey's Gambit match authority" });
     try {
       const uid = await verifyUser(request, env);
-      const match = url.pathname.match(/^\/match\/([A-HJ-NP-Z2-9]{6})\/(move|resign)$/);
+      const match = url.pathname.match(/^\/match\/([A-HJ-NP-Z2-9]{6})\/(move|resign|settle)$/);
       if (!match || request.method !== "POST") return json({ error: "Not found." }, 404);
       if (match[2] === "move") return await move(request, env, match[1], uid);
       if (match[2] === "resign") return await resign(request, env, match[1], uid);
