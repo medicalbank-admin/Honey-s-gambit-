@@ -753,7 +753,7 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
                                             val elapsed = if (roomTurnStartedAt > 0L) (now - roomTurnStartedAt).coerceAtLeast(0L) else 0L
                                             val whiteLeft = ((room?.whiteMillis ?: 300_000L) - if (room?.turn == "WHITE") elapsed else 0L).coerceAtLeast(0L)
                                             val blackLeft = ((room?.blackMillis ?: 300_000L) - if (room?.turn == "BLACK") elapsed else 0L).coerceAtLeast(0L)
-                                            LoveMatchRepository.publishPosition(roomCode, board.fen, next, moveLabel, whiteLeft, blackLeft) { result ->
+                                            LoveMatchRepository.publishPosition(roomCode, move.toString().lowercase(), whiteLeft, blackLeft) { result ->
                                                 syncing = false
                                                 result.onFailure {
                                                     board.loadFromFen(before)
