@@ -13,15 +13,16 @@ Client apps must never write `ratings`, `moveLog`, `result`, or completed match 
 4. Deploy secrets:
    `npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON` and paste the full service-account JSON.
 5. Confirm `FIREBASE_PROJECT_ID` in wrangler.toml matches the Firebase project ID.
-6. Deploy with `npm run deploy`, then set Android build environment variable
-   `RATING_API_BASE_URL` to the deployed Worker URL (for example, your actual
-   `https://honeys-gambit-match-authority.<account>.workers.dev` URL).
-7. Rebuild the Android app. Until this URL and secret are configured, rated online
-   matches intentionally fail closed rather than accepting client-forged results.
+6. Deploy with `npm run deploy`, then add a GitHub repository Actions secret named
+   `RATING_API_BASE_URL` containing the exact deployed Worker URL.
+7. Publish the repository's updated `database.rules.json` in Firebase Realtime
+   Database → Rules. This denies client writes to match positions and ratings;
+   Admin SDK writes from this Worker bypass those client rules.
+8. Rebuild the Android app. Until the Worker URL, service-account secret and new
+   Firebase rules are configured, online move submission intentionally fails closed
+   rather than accepting client-forged FENs or Elo results.
 
 ## Important operational note
 
 The service uses Stockfish-independent legal move validation. A match is rated only
-after checkmate, stalemate/draw, or resignation. The current release's draw-agreement
-UI must be wired to a server-side mutual-acceptance endpoint before agreed draws can
-be rated. Service-account keys are production secrets and must remain in Cloudflare.
+after checkmate, stalemate/draw, or resignation. The current online screen's resignation/draw controls still need to call the Worker endpoints; the Worker already validates resignation. A draw must be mutually accepted before a draw-result endpoint is added. Service-account keys are production secrets and must remain in Cloudflare.
