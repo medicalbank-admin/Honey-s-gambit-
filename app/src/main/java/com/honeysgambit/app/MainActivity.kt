@@ -1227,7 +1227,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                                     moveHistory.add("${if (whiteTurn) "White" else "Black"}: $moveText")
                                     chess.doMove(chosenMove)
                                     reviewMoves.add(ReviewMoveInput(
-                                        moveNumber = (moves + 1) / 2,
+                                        moveNumber = moves / 2 + 1,
                                         side = sideBefore,
                                         san = uciMove,
                                         uci = uciMove,
