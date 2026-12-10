@@ -94,24 +94,37 @@ function elo(rating: number, opponent: number, score: number, games: number): nu
   return Math.max(100, Math.trunc(rating + k * (score - expected)));
 }
 async function applyRatings(env: Env, token: string, room: Room, code: string, result: "WHITE_WIN" | "BLACK_WIN" | "DRAW") {
-  if (room.ratingApplied) return;
   const whiteUid = room.settings.hostColor === "WHITE" ? room.hostUid : room.guestUid;
   const blackUid = room.settings.hostColor === "BLACK" ? room.hostUid : room.guestUid;
-  const [whiteRecord, blackRecord] = await Promise.all([
-    dbRequest<Record<string, number> | null>(env, token, `ratings/${whiteUid}`),
-    dbRequest<Record<string, number> | null>(env, token, `ratings/${blackUid}`)
-  ]);
-  const white = whiteRecord.value || { rating: 1200, games: 0 };
-  const black = blackRecord.value || { rating: 1200, games: 0 };
-  const whiteScore = result === "WHITE_WIN" ? 1 : result === "DRAW" ? 0.5 : 0;
-  const blackScore = 1 - whiteScore;
-  const whiteNew = { rating: elo(white.rating || 1200, black.rating || 1200, whiteScore, white.games || 0), games: (white.games || 0) + 1 };
-  const blackNew = { rating: elo(black.rating || 1200, white.rating || 1200, blackScore, black.games || 0), games: (black.games || 0) + 1 };
-  await Promise.all([
-    dbRequest(env, token, `ratings/${whiteUid}`, { method: "PUT", body: JSON.stringify(whiteNew) }),
-    dbRequest(env, token, `ratings/${blackUid}`, { method: "PUT", body: JSON.stringify(blackNew) })
-  ]);
-  await dbRequest(env, token, `rooms/${code}/ratingApplied`, { method: "PUT", body: "true" });
+  for (let attempt = 0; attempt < 5; attempt++) {
+    // A single conditional PATCH updates both players and the match idempotency
+    // ledger atomically, preventing duplicate ratings and lost concurrent updates.
+    const snapshot = await dbRequest<{
+      players?: Record<string, { rating: number; games: number }>;
+      matches?: Record<string, boolean>;
+    } | null>(env, token, "ratings");
+    const root = snapshot.value || {};
+    if (root.matches?.[code]) return;
+    const players = root.players || {};
+    const white = players[whiteUid] || { rating: 1200, games: 0 };
+    const black = players[blackUid] || { rating: 1200, games: 0 };
+    const whiteScore = result === "WHITE_WIN" ? 1 : result === "DRAW" ? 0.5 : 0;
+    const blackScore = 1 - whiteScore;
+    const whiteNew = { rating: elo(white.rating || 1200, black.rating || 1200, whiteScore, white.games || 0), games: (white.games || 0) + 1 };
+    const blackNew = { rating: elo(black.rating || 1200, white.rating || 1200, blackScore, black.games || 0), games: (black.games || 0) + 1 };
+    const response = await fetch(`${env.FIREBASE_DATABASE_URL.replace(/\/$/, "")}/ratings.json?access_token=${encodeURIComponent(token)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", "If-Match": snapshot.etag || "null" },
+      body: JSON.stringify({
+        players: { [whiteUid]: whiteNew, [blackUid]: blackNew },
+        matches: { [code]: true }
+      })
+    });
+    if (response.status === 412) continue;
+    if (!response.ok) throw new Error("Could not commit authoritative Elo ratings.");
+    return;
+  }
+  throw new Error("Ratings changed concurrently; the match result is saved and ratings need a retry.");
 }
 async function move(request: Request, env: Env, code: string, uid: string) {
   const body = await request.json() as { uci?: string; whiteMillis?: number; blackMillis?: number };
