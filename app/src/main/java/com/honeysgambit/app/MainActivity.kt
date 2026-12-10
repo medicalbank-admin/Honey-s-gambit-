@@ -610,6 +610,18 @@ private fun OnlineMatchScreen(roomCode: String, onBack: () -> Unit) {
         else -> ""
     }
 
+    LaunchedEffect(room?.status, room?.moveNumber) {
+        if (room?.status == "FINISHED" && BuildConfig.RATING_API_BASE_URL.isNotBlank()) {
+            var attempts = 0
+            var settled = false
+            while (attempts < 3 && !settled) {
+                LoveMatchRepository.settleMatch(roomCode) { result -> settled = result.isSuccess }
+                kotlinx.coroutines.delay(1800)
+                attempts++
+            }
+        }
+    }
+
     LaunchedEffect(gameResult, room?.isFull) {
         val finished = gameResult.contains("WINS") || gameResult == "DRAW" || gameResult.startsWith("DRAW ·")
         if (finished && room?.isFull == true && !completionRecorded) {
