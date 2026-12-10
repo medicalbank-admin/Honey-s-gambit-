@@ -61,6 +61,7 @@ fun GamePlayScreen(
     lastMoveSquares: Set<Square>,
     checkedKingSquare: Square?,
     isCheck: Boolean,
+    engineThinking: Boolean = false,
     gameFinished: Boolean,
     gameOverHeading: String,
     gameOverResult: String,
@@ -107,7 +108,9 @@ fun GamePlayScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            if (isCheck && !gameFinished) {
+            if (engineThinking && !gameFinished) {
+                Text("STOCKFISH IS THINKING…", color = PlayGold, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+            } else if (isCheck && !gameFinished) {
                 Text(
                     "CHECK!",
                     color = Color(0xFFB65C43),
