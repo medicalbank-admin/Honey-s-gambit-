@@ -209,6 +209,15 @@ async function move(request: Request, env: Env, code: string, uid: string) {
   }
   return json({ error: "The match changed simultaneously. Please retry your move." }, 409);
 }
+async function settle(env: Env, code: string, uid: string) {
+  const token = await googleAccessToken(env);
+  const snapshot = await dbRequest<Room & { result?: "WHITE_WIN" | "BLACK_WIN" | "DRAW" }>(env, token, `rooms/${code}`);
+  const room = snapshot.value;
+  if (!room || room.status !== "FINISHED" || !room.result) return json({ error: "No completed result is available." }, 409);
+  if (!playerColor(room, uid)) return json({ error: "You are not a player in this match." }, 403);
+  await applyRatings(env, token, room, code, room.result);
+  return json({ ok: true, result: room.result, ratingsSettled: true });
+}
 async function resign(request: Request, env: Env, code: string, uid: string) {
   const token = await googleAccessToken(env);
   const snapshot = await dbRequest<Room>(env, token, `rooms/${code}`);
@@ -236,9 +245,9 @@ export default {
       const uid = await verifyUser(request, env);
       const match = url.pathname.match(/^\/match\/([A-HJ-NP-Z2-9]{6})\/(move|resign)$/);
       if (!match || request.method !== "POST") return json({ error: "Not found." }, 404);
-      return match[2] === "move"
-        ? await move(request, env, match[1], uid)
-        : await resign(request, env, match[1], uid);
+      if (match[2] === "move") return await move(request, env, match[1], uid);
+      if (match[2] === "resign") return await resign(request, env, match[1], uid);
+      return await settle(env, match[1], uid);
     } catch (error) {
       return json({ error: error instanceof Error ? error.message : "Request failed." }, 401);
     }
