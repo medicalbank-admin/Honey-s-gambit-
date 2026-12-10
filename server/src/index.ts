@@ -72,9 +72,12 @@ async function verifyUser(request: Request, env: Env): Promise<string> {
 }
 async function dbRequest<T>(env: Env, token: string, path: string, init: RequestInit = {}): Promise<{ value: T; etag: string | null }> {
   const base = env.FIREBASE_DATABASE_URL.replace(/\/$/, "");
+  const headers = new Headers(init.headers || {});
+  headers.set("Content-Type", "application/json");
+  if (!init.method || init.method === "GET") headers.set("X-Firebase-ETag", "true");
   const response = await fetch(`${base}/${path.replace(/^\//, "")}.json?access_token=${encodeURIComponent(token)}`, {
     ...init,
-    headers: { ...(init.headers || {}), "Content-Type": "application/json" }
+    headers
   });
   if (!response.ok) throw new Error(`Database request failed (${response.status}).`);
   const value = await response.json() as T;
