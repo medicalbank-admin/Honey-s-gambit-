@@ -51,8 +51,16 @@
       }
     },
     "ratings": {
-      "$uid": {
-        ".read": "auth != null && auth.token.firebase.sign_in_provider == 'password' && auth.uid == $uid",
+      ".read": false,
+      ".write": false,
+      "players": {
+        "$uid": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider == 'password' && auth.uid == $uid",
+          ".write": false
+        }
+      },
+      "matches": {
+        ".read": false,
         ".write": false
       }
     }
