@@ -24,7 +24,7 @@
           ".validate": "newData.hasChildren(['fen', 'turn', 'moveNumber', 'lastMove', 'whiteMillis', 'blackMillis', 'turnStartedAt'])",
           "turnStartedAt": {
             ".write": "auth != null && auth.token.firebase.sign_in_provider == 'password' && root.child('rooms').child($code).child('guestUid').val() == auth.uid && data.val() == 0 && newData.isNumber()",
-            ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 10000"
+            ".validate": "newData.isNumber() && ((!data.exists() && newData.val() == 0) || (data.val() == 0 && newData.val() <= now && newData.val() >= now - 10000))"
           },
           "whiteMillis": {
             ".validate": "newData.isNumber() && newData.val() >= 0"
