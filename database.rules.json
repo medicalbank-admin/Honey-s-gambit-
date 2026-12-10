@@ -23,7 +23,7 @@
           ".write": false,
           ".validate": "newData.hasChildren(['fen', 'turn', 'moveNumber', 'lastMove', 'whiteMillis', 'blackMillis', 'turnStartedAt'])",
           "turnStartedAt": {
-            ".write": false,
+            ".write": "auth != null && auth.token.firebase.sign_in_provider == 'password' && root.child('rooms').child($code).child('guestUid').val() == auth.uid && data.val() == 0 && newData.isNumber()",
             ".validate": "newData.isNumber()"
           },
           "whiteMillis": {
