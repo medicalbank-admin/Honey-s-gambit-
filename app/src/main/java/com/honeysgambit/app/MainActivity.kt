@@ -869,6 +869,12 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     val whiteCaptured = remember { mutableStateListOf<Piece>() }
     val blackCaptured = remember { mutableStateListOf<Piece>() }
     val captureHistory = remember { mutableStateListOf<Pair<List<Piece>, List<Piece>>>() }
+    val reviewMoves = remember { mutableStateListOf<ReviewMoveInput>() }
+    var showReviewScreen by remember { mutableStateOf(false) }
+    var reviewResult by remember { mutableStateOf<GameReviewResult?>(null) }
+    var reviewLoading by remember { mutableStateOf(false) }
+    var reviewError by remember { mutableStateOf("") }
+    val stockfishAnalyzer = remember(context) { AndroidStockfishAnalyzer(context) }
 
     val legalMoves = remember(positionVersion) { chess.legalMoves() }
     val destinations = remember(positionVersion, selected) {
@@ -898,9 +904,29 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         whiteCaptured.clear()
         blackCaptured.clear()
         captureHistory.clear()
+        reviewMoves.clear()
+        showReviewScreen = false
+        reviewResult = null
+        reviewError = ""
         lastMove = "Your story begins with the first move."
         message = "White to move"
         positionVersion++
+    }
+
+    LaunchedEffect(showReviewScreen) {
+        if (showReviewScreen && reviewResult == null) {
+            reviewLoading = true
+            reviewError = ""
+            try {
+                reviewResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    GameReviewEngine(stockfishAnalyzer).reviewGame(reviewMoves.toList())
+                }
+            } catch (error: Exception) {
+                reviewError = error.localizedMessage ?: "The game could not be analysed."
+            } finally {
+                reviewLoading = false
+            }
+        }
     }
 
     fun updateStatus() {
@@ -954,8 +980,23 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                         if (chess.sideToMove.name == "WHITE") whiteCaptured.add(takenPiece) else blackCaptured.add(takenPiece)
                     }
                     val label = "${chosen.from.toString().lowercase()}–${chosen.to.toString().lowercase()}"
+                    val fenBefore = chess.fen
+                    val sideBefore = if (chess.sideToMove.name == "WHITE") ChessSide.WHITE else ChessSide.BLACK
+                    val movingPiece = chess.getPiece(chosen.from)
+                    val capturedPiece = chess.getPiece(chosen.to)
+                    val uciMove = chosen.toString().lowercase()
                     moveHistory.add("Computer: $label")
                     chess.doMove(chosen)
+                    reviewMoves.add(ReviewMoveInput(
+                        moveNumber = (moves + 1) / 2,
+                        side = sideBefore,
+                        san = uciMove,
+                        uci = uciMove,
+                        fenBefore = fenBefore,
+                        fenAfter = chess.fen,
+                        movingPieceValue = materialValue(movingPiece),
+                        capturedPieceValue = materialValue(capturedPiece)
+                    ))
                     moves++
                     lastMove = label
                     selected = -1
@@ -1003,6 +1044,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
             whiteSeconds = previousClocks.first
             blackSeconds = previousClocks.second
             moveHistory.removeAt(moveHistory.lastIndex)
+            if (reviewMoves.isNotEmpty()) reviewMoves.removeAt(reviewMoves.lastIndex)
             if (captureHistory.isNotEmpty()) {
                 val previous = captureHistory.removeAt(captureHistory.lastIndex)
                 whiteCaptured.clear()
@@ -1084,6 +1126,30 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                 LoveDualIntro(onFinished = { showLoveDualIntro = false })
             } else if (onlineRoomCode.isNotBlank()) {
                 OnlineMatchScreen(roomCode = onlineRoomCode, onBack = { onlineRoomCode = ""; showLoveMatch = true })
+            } else if (showReviewScreen) {
+                when {
+                    reviewLoading -> Box(Modifier.fillMaxSize().background(Night), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            CircularProgressIndicator(color = Gold)
+                            Spacer(Modifier.height(12.dp))
+                            Text("Stockfish is analysing your game…", color = Ivory)
+                        }
+                    }
+                    reviewResult != null -> GameReviewScreen(
+                        result = reviewResult!!,
+                        whiteName = playerProfile?.name ?: "You",
+                        blackName = if (computerMode) "Honey's Gambit AI" else "Player 2",
+                        onBack = { showReviewScreen = false }
+                    )
+                    else -> Column(Modifier.fillMaxSize().background(Night).padding(24.dp), verticalArrangement = Arrangement.Center) {
+                        Text("Game review unavailable", color = Ivory, fontWeight = FontWeight.Bold)
+                        Text(reviewError, color = Ivory)
+                        Button(onClick = { reviewResult = null; showReviewScreen = true }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
+                            Text("Try again", color = Night)
+                        }
+                        TextButton(onClick = { showReviewScreen = false }) { Text("Back to game", color = Gold) }
+                    }
+                }
             } else {
                 val checkedKingSquare = if (chess.isKingAttacked) {
                     val king = if (whiteTurn) Piece.WHITE_KING else Piece.BLACK_KING
@@ -1152,8 +1218,23 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                                         if (whiteTurn) whiteCaptured.add(takenPiece) else blackCaptured.add(takenPiece)
                                     }
                                     val moveText = "${chosenMove.from.toString().lowercase()}–${chosenMove.to.toString().lowercase()}"
+                                    val fenBefore = chess.fen
+                                    val sideBefore = if (chess.sideToMove.name == "WHITE") ChessSide.WHITE else ChessSide.BLACK
+                                    val movingPiece = chess.getPiece(chosenMove.from)
+                                    val capturedPiece = chess.getPiece(chosenMove.to)
+                                    val uciMove = chosenMove.toString().lowercase()
                                     moveHistory.add("${if (whiteTurn) "White" else "Black"}: $moveText")
                                     chess.doMove(chosenMove)
+                                    reviewMoves.add(ReviewMoveInput(
+                                        moveNumber = (moves + 1) / 2,
+                                        side = sideBefore,
+                                        san = uciMove,
+                                        uci = uciMove,
+                                        fenBefore = fenBefore,
+                                        fenAfter = chess.fen,
+                                        movingPieceValue = materialValue(movingPiece),
+                                        capturedPieceValue = materialValue(capturedPiece)
+                                    ))
                                     moves++
                                     lastMove = moveText
                                     selected = -1
@@ -1175,6 +1256,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     onResign = { manualGameOver = if (whiteTurn) "White resigned · Black Wins" else "Black resigned · White Wins" },
                     onOfferDraw = { manualGameOver = "Draw agreed" },
                     onReturnToDashboard = { manualGameOver = null; showMenu = true },
+                    onReview = { reviewResult = null; reviewError = ""; showReviewScreen = true },
                     onRematch = { resetGame() },
                     onNewFiveMinute = { selectedMinutes = 5; resetGame() }
                 )
