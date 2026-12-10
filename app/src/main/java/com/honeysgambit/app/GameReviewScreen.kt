@@ -19,6 +19,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,13 +54,18 @@ fun GameReviewScreen(
     result: GameReviewResult,
     whiteName: String,
     blackName: String,
+    onBack: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier.fillMaxSize().background(ReviewEspresso).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("GAME REVIEW", color = ReviewHoney, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("← Back to game", color = ReviewHoney) }
+            Spacer(Modifier.weight(1f))
+            Text("GAME REVIEW", color = ReviewHoney, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
             AccuracyCard(whiteName, result.accuracy.whitePercent, "White", Modifier.weight(1f))
             AccuracyCard(blackName, result.accuracy.blackPercent, "Black", Modifier.weight(1f))
