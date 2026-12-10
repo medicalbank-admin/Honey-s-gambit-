@@ -140,6 +140,23 @@ async function move(request: Request, env: Env, code: string, uid: string) {
     const chess = new Chess(room.position.fen);
     const side = chess.turn() === "w" ? "WHITE" : "BLACK";
     if (side !== color) return json({ error: "Match turn does not match the player." }, 409);
+    const now = Date.now();
+    const elapsed = Math.max(0, now - (room.position.turnStartedAt || now));
+    const whiteLeft = Math.max(0, room.position.whiteMillis - (color === "WHITE" ? elapsed : 0));
+    const blackLeft = Math.max(0, room.position.blackMillis - (color === "BLACK" ? elapsed : 0));
+    if ((color === "WHITE" && whiteLeft === 0) || (color === "BLACK" && blackLeft === 0)) {
+      const timeoutResult = color === "WHITE" ? "BLACK_WIN" : "WHITE_WIN";
+      const timedOutRoom = { ...room, status: "FINISHED", result: timeoutResult, finishReason: "TIME",
+        position: { ...room.position, whiteMillis: whiteLeft, blackMillis: blackLeft } };
+      const timeoutResponse = await fetch(`${env.FIREBASE_DATABASE_URL.replace(/\/$/, "")}/rooms/${code}.json?access_token=${encodeURIComponent(token)}`, {
+        method: "PUT", headers: { "Content-Type": "application/json", "If-Match": snapshot.etag || "null" },
+        body: JSON.stringify(timedOutRoom)
+      });
+      if (timeoutResponse.status === 412) continue;
+      if (!timeoutResponse.ok) throw new Error("Could not commit the timeout result.");
+      await applyRatings(env, token, timedOutRoom, code, timeoutResult);
+      return json({ ok: true, result: timeoutResult, finishReason: "TIME" });
+    }
     let played;
     try {
       played = chess.move({
@@ -149,13 +166,12 @@ async function move(request: Request, env: Env, code: string, uid: string) {
       });
     } catch { played = null; }
     if (!played) return json({ error: "Illegal chess move." }, 400);
-    const now = Date.now();
     const log = [...(room.moveLog || []), { uci: body.uci, san: played.san, fen: chess.fen(), uid, at: now }];
     const nextPosition = {
       fen: chess.fen(), turn: chess.turn() === "w" ? "WHITE" : "BLACK",
       moveNumber: (room.position.moveNumber || 0) + 1, lastMove: played.san,
-      whiteMillis: Math.max(0, Math.min(Number(body.whiteMillis ?? room.position.whiteMillis), room.position.whiteMillis)),
-      blackMillis: Math.max(0, Math.min(Number(body.blackMillis ?? room.position.blackMillis), room.position.blackMillis)),
+      whiteMillis: whiteLeft,
+      blackMillis: blackLeft,
       turnStartedAt: now
     };
     const finished = chess.isGameOver();
