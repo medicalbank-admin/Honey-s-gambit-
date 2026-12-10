@@ -6,21 +6,22 @@ Client apps must never write `ratings`, `moveLog`, `result`, or completed match 
 
 ## One-time Cloudflare setup
 
-1. Install Node.js 20+ and Wrangler: `npm install` in this directory.
-2. Create a Cloudflare account and authenticate with `npx wrangler login`.
-3. Create a Firebase service account in the Firebase project (Project settings → Service accounts).
-   Keep the JSON private; do not commit it or paste it into source files.
-4. Deploy secrets:
-   `npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON` and paste the full service-account JSON.
-5. Confirm `FIREBASE_PROJECT_ID` in wrangler.toml matches the Firebase project ID.
-6. Deploy with `npm run deploy`, then add a GitHub repository Actions secret named
-   `RATING_API_BASE_URL` containing the exact deployed Worker URL.
-7. Publish the repository's updated `database.rules.json` in Firebase Realtime
+1. Create a Cloudflare account and a Firebase service account in Firebase project
+   settings → Service accounts. Keep the JSON private.
+2. Add these GitHub repository Actions secrets:
+   - `CLOUDFLARE_API_TOKEN` (Worker deploy permission)
+   - `CLOUDFLARE_ACCOUNT_ID`
+   - `FIREBASE_SERVICE_ACCOUNT_JSON` (the full service-account JSON)
+3. Run the GitHub Actions workflow **Deploy Honey's Gambit match authority**.
+   It deploys the Worker and uploads the Firebase service-account JSON as a Worker secret.
+4. Copy the deployed Worker URL from the successful workflow log and add a GitHub
+   Actions secret named `RATING_API_BASE_URL` with that exact URL.
+5. Publish the repository's updated `database.rules.json` in Firebase Realtime
    Database → Rules. This denies client writes to match positions and ratings;
    Admin SDK writes from this Worker bypass those client rules.
-8. Rebuild the Android app. Until the Worker URL, service-account secret and new
-   Firebase rules are configured, online move submission intentionally fails closed
-   rather than accepting client-forged FENs or Elo results.
+6. Re-run the Android build workflow. Until the Worker, secrets and new Firebase
+   rules are configured, online move submission intentionally fails closed rather
+   than accepting client-forged FENs or Elo results.
 
 ## Important operational note
 
