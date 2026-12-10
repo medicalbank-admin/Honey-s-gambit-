@@ -1,0 +1,195 @@
+import { Chess } from "chess.js";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+interface Env {
+  FIREBASE_PROJECT_ID: string;
+  FIREBASE_DATABASE_URL: string;
+  FIREBASE_SERVICE_ACCOUNT_JSON: string;
+}
+interface Room {
+  hostUid: string;
+  guestUid: string;
+  status: string;
+  settings: { hostColor: "WHITE" | "BLACK"; timeMinutes: number };
+  position: {
+    fen: string; turn: "WHITE" | "BLACK"; moveNumber: number; lastMove: string;
+    whiteMillis: number; blackMillis: number; turnStartedAt: number;
+  };
+  moveLog?: Array<{ uci: string; san: string; fen: string; uid: string; at: number }>;
+  ratingApplied?: boolean;
+}
+const firebaseKeys = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  "Access-Control-Allow-Headers": "Authorization,Content-Type",
+  "Content-Type": "application/json"
+};
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
+const b64url = (value: Uint8Array | string) => {
+  const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+  let binary = "";
+  bytes.forEach(byte => binary += String.fromCharCode(byte));
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+};
+function pemBytes(pem: string): ArrayBuffer {
+  const body = pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
+  const raw = atob(body);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out.buffer;
+}
+async function googleAccessToken(env: Env): Promise<string> {
+  const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON) as { client_email: string; private_key: string };
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = b64url(JSON.stringify({
+    iss: account.client_email,
+    scope: "https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email",
+    aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3500
+  }));
+  const unsigned = head + "." + claims;
+  const key = await crypto.subtle.importKey("pkcs8", pemBytes(account.private_key), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)));
+  const assertion = unsigned + "." + b64url(signature);
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion })
+  });
+  if (!response.ok) throw new Error("Firebase service authorization failed.");
+  const payload = await response.json() as { access_token: string };
+  return payload.access_token;
+}
+async function verifyUser(request: Request, env: Env): Promise<string> {
+  const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) throw new Error("Sign-in is required.");
+  const { payload } = await jwtVerify(token, firebaseKeys, {
+    issuer: `https://securetoken.google.com/${env.FIREBASE_PROJECT_ID}`,
+    audience: env.FIREBASE_PROJECT_ID
+  });
+  if (typeof payload.sub !== "string" || !payload.sub) throw new Error("Invalid player identity.");
+  return payload.sub;
+}
+async function dbRequest<T>(env: Env, token: string, path: string, init: RequestInit = {}): Promise<{ value: T; etag: string | null }> {
+  const base = env.FIREBASE_DATABASE_URL.replace(/\/$/, "");
+  const response = await fetch(`${base}/${path.replace(/^\//, "")}.json?access_token=${encodeURIComponent(token)}`, {
+    ...init,
+    headers: { ...(init.headers || {}), "Content-Type": "application/json" }
+  });
+  if (!response.ok) throw new Error(`Database request failed (${response.status}).`);
+  const value = await response.json() as T;
+  return { value, etag: response.headers.get("ETag") };
+}
+function playerColor(room: Room, uid: string): "WHITE" | "BLACK" | null {
+  if (uid !== room.hostUid && uid !== room.guestUid) return null;
+  const host = room.settings.hostColor;
+  return uid === room.hostUid ? host : host === "WHITE" ? "BLACK" : "WHITE";
+}
+function elo(rating: number, opponent: number, score: number, games: number): number {
+  const k = rating >= 2400 ? 10 : games < 30 ? 40 : 20;
+  const expected = 1 / (1 + Math.pow(10, (opponent - rating) / 400));
+  return Math.max(100, Math.trunc(rating + k * (score - expected)));
+}
+async function applyRatings(env: Env, token: string, room: Room, code: string, result: "WHITE_WIN" | "BLACK_WIN" | "DRAW") {
+  if (room.ratingApplied) return;
+  const whiteUid = room.settings.hostColor === "WHITE" ? room.hostUid : room.guestUid;
+  const blackUid = room.settings.hostColor === "BLACK" ? room.hostUid : room.guestUid;
+  const [whiteRecord, blackRecord] = await Promise.all([
+    dbRequest<Record<string, number> | null>(env, token, `ratings/${whiteUid}`),
+    dbRequest<Record<string, number> | null>(env, token, `ratings/${blackUid}`)
+  ]);
+  const white = whiteRecord.value || { rating: 1200, games: 0 };
+  const black = blackRecord.value || { rating: 1200, games: 0 };
+  const whiteScore = result === "WHITE_WIN" ? 1 : result === "DRAW" ? 0.5 : 0;
+  const blackScore = 1 - whiteScore;
+  const whiteNew = { rating: elo(white.rating || 1200, black.rating || 1200, whiteScore, white.games || 0), games: (white.games || 0) + 1 };
+  const blackNew = { rating: elo(black.rating || 1200, white.rating || 1200, blackScore, black.games || 0), games: (black.games || 0) + 1 };
+  await Promise.all([
+    dbRequest(env, token, `ratings/${whiteUid}`, { method: "PUT", body: JSON.stringify(whiteNew) }),
+    dbRequest(env, token, `ratings/${blackUid}`, { method: "PUT", body: JSON.stringify(blackNew) })
+  ]);
+  await dbRequest(env, token, `rooms/${code}/ratingApplied`, { method: "PUT", body: "true" });
+}
+async function move(request: Request, env: Env, code: string, uid: string) {
+  const body = await request.json() as { uci?: string; whiteMillis?: number; blackMillis?: number };
+  if (!body.uci || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(body.uci)) return json({ error: "Invalid UCI move." }, 400);
+  const token = await googleAccessToken(env);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const snapshot = await dbRequest<Room>(env, token, `rooms/${code}`);
+    const room = snapshot.value;
+    if (!room || room.status !== "ACTIVE" || !room.guestUid) return json({ error: "Match is not active." }, 409);
+    const color = playerColor(room, uid);
+    if (!color) return json({ error: "You are not a player in this match." }, 403);
+    if (room.position.turn !== color) return json({ error: "It is not your turn." }, 409);
+    const chess = new Chess(room.position.fen);
+    const side = chess.turn() === "w" ? "WHITE" : "BLACK";
+    if (side !== color) return json({ error: "Match turn does not match the player." }, 409);
+    let played;
+    try {
+      played = chess.move({
+        from: body.uci.slice(0, 2),
+        to: body.uci.slice(2, 4),
+        ...(body.uci.length === 5 ? { promotion: body.uci[4] } : {})
+      });
+    } catch { played = null; }
+    if (!played) return json({ error: "Illegal chess move." }, 400);
+    const now = Date.now();
+    const log = [...(room.moveLog || []), { uci: body.uci, san: played.san, fen: chess.fen(), uid, at: now }];
+    const nextPosition = {
+      fen: chess.fen(), turn: chess.turn() === "w" ? "WHITE" : "BLACK",
+      moveNumber: (room.position.moveNumber || 0) + 1, lastMove: played.san,
+      whiteMillis: Math.max(0, Math.min(Number(body.whiteMillis ?? room.position.whiteMillis), room.position.whiteMillis)),
+      blackMillis: Math.max(0, Math.min(Number(body.blackMillis ?? room.position.blackMillis), room.position.blackMillis)),
+      turnStartedAt: now
+    };
+    const finished = chess.isGameOver();
+    const result = chess.isCheckmate()
+      ? (chess.turn() === "w" ? "BLACK_WIN" : "WHITE_WIN")
+      : finished ? "DRAW" : null;
+    const updated = { ...room, position: nextPosition, moveLog: log, status: finished ? "FINISHED" : "ACTIVE", ...(result ? { result } : {}) };
+    const response = await fetch(`${env.FIREBASE_DATABASE_URL.replace(/\/$/, "")}/rooms/${code}.json?access_token=${encodeURIComponent(token)}`, {
+      method: "PUT", headers: { "Content-Type": "application/json", "If-Match": snapshot.etag || "null" },
+      body: JSON.stringify(updated)
+    });
+    if (response.status === 412) continue;
+    if (!response.ok) throw new Error("Could not commit the validated move.");
+    if (result) await applyRatings(env, token, updated, code, result as "WHITE_WIN" | "BLACK_WIN" | "DRAW");
+    return json({ ok: true, fen: nextPosition.fen, turn: nextPosition.turn, moveNumber: nextPosition.moveNumber, san: played.san, result });
+  }
+  return json({ error: "The match changed simultaneously. Please retry your move." }, 409);
+}
+async function resign(request: Request, env: Env, code: string, uid: string) {
+  const token = await googleAccessToken(env);
+  const snapshot = await dbRequest<Room>(env, token, `rooms/${code}`);
+  const room = snapshot.value;
+  if (!room || room.status !== "ACTIVE") return json({ error: "Match is not active." }, 409);
+  const color = playerColor(room, uid);
+  if (!color) return json({ error: "You are not a player in this match." }, 403);
+  const result = color === "WHITE" ? "BLACK_WIN" : "WHITE_WIN";
+  const updated = { ...room, status: "FINISHED", result, finishReason: "RESIGNATION" };
+  const response = await fetch(`${env.FIREBASE_DATABASE_URL.replace(/\/$/, "")}/rooms/${code}.json?access_token=${encodeURIComponent(token)}`, {
+    method: "PUT", headers: { "Content-Type": "application/json", "If-Match": snapshot.etag || "null" },
+    body: JSON.stringify(updated)
+  });
+  if (response.status === 412) return json({ error: "Match changed. Please try again." }, 409);
+  if (!response.ok) throw new Error("Could not record resignation.");
+  await applyRatings(env, token, updated, code, result);
+  return json({ ok: true, result });
+}
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    const url = new URL(request.url);
+    if (url.pathname === "/health" && request.method === "GET") return json({ ok: true, service: "Honey's Gambit match authority" });
+    try {
+      const uid = await verifyUser(request, env);
+      const match = url.pathname.match(/^\/match\/([A-HJ-NP-Z2-9]{6})\/(move|resign)$/);
+      if (!match || request.method !== "POST") return json({ error: "Not found." }, 404);
+      return match[2] === "move"
+        ? await move(request, env, match[1], uid)
+        : await resign(request, env, match[1], uid);
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : "Request failed." }, 401);
+    }
+  }
+};
