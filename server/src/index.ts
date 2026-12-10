@@ -167,8 +167,8 @@ async function move(request: Request, env: Env, code: string, uid: string) {
     } catch { played = null; }
     if (!played) return json({ error: "Illegal chess move." }, 400);
     const log = [...(room.moveLog || []), { uci: body.uci, san: played.san, fen: chess.fen(), uid, at: now }];
-    const nextPosition = {
-      fen: chess.fen(), turn: chess.turn() === "w" ? "WHITE" : "BLACK",
+    const nextPosition: Room["position"] = {
+      fen: chess.fen(), turn: (chess.turn() === "w" ? "WHITE" : "BLACK") as "WHITE" | "BLACK",
       moveNumber: (room.position.moveNumber || 0) + 1, lastMove: played.san,
       whiteMillis: whiteLeft,
       blackMillis: blackLeft,
