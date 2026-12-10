@@ -137,7 +137,26 @@ async function move(request: Request, env: Env, code: string, uid: string) {
     const color = playerColor(room, uid);
     if (!color) return json({ error: "You are not a player in this match." }, 403);
     if (room.position.turn !== color) return json({ error: "It is not your turn." }, 409);
-    const chess = new Chess(room.position.fen);
+    // Replay the server-owned UCI log from the standard start position so
+    // repetition draws and the complete game state cannot be reset by a client.
+    const chess = new Chess();
+    try {
+      for (const saved of room.moveLog || []) {
+        const uci = saved.uci;
+        const replayed = chess.move({
+          from: uci.slice(0, 2), to: uci.slice(2, 4),
+          ...(uci.length === 5 ? { promotion: uci[4] } : {})
+        });
+        if (!replayed) return json({ error: "Stored match history is invalid." }, 409);
+      }
+    } catch {
+      return json({ error: "Stored match history is invalid." }, 409);
+    }
+    const replayFen = chess.fen().split(" ").slice(0, 3).join(" ");
+    const storedFen = room.position.fen.split(" ").slice(0, 3).join(" ");
+    if (replayFen !== storedFen || (room.position.moveNumber || 0) !== (room.moveLog || []).length) {
+      return json({ error: "Match history does not match the authoritative board." }, 409);
+    }
     const side = chess.turn() === "w" ? "WHITE" : "BLACK";
     if (side !== color) return json({ error: "Match turn does not match the player." }, 409);
     const now = Date.now();
