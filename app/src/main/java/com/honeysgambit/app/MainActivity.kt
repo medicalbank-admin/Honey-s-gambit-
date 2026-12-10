@@ -874,6 +874,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
     var reviewResult by remember { mutableStateOf<GameReviewResult?>(null) }
     var reviewLoading by remember { mutableStateOf(false) }
     var reviewError by remember { mutableStateOf("") }
+    var reviewAttempt by remember { mutableIntStateOf(0) }
     val stockfishAnalyzer = remember(context) { AndroidStockfishAnalyzer(context) }
 
     val legalMoves = remember(positionVersion) { chess.legalMoves() }
@@ -913,7 +914,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
         positionVersion++
     }
 
-    LaunchedEffect(showReviewScreen) {
+    LaunchedEffect(showReviewScreen, reviewAttempt) {
         if (showReviewScreen && reviewResult == null) {
             reviewLoading = true
             reviewError = ""
@@ -988,7 +989,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     moveHistory.add("Computer: $label")
                     chess.doMove(chosen)
                     reviewMoves.add(ReviewMoveInput(
-                        moveNumber = (moves + 1) / 2,
+                        moveNumber = moves / 2 + 1,
                         side = sideBefore,
                         san = uciMove,
                         uci = uciMove,
@@ -1144,7 +1145,7 @@ private fun HoneyGambitApp(initialInviteCode: String = "") {
                     else -> Column(Modifier.fillMaxSize().background(Night).padding(24.dp), verticalArrangement = Arrangement.Center) {
                         Text("Game review unavailable", color = Ivory, fontWeight = FontWeight.Bold)
                         Text(reviewError, color = Ivory)
-                        Button(onClick = { reviewResult = null; showReviewScreen = true }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
+                        Button(onClick = { reviewResult = null; reviewAttempt++ }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
                             Text("Try again", color = Night)
                         }
                         TextButton(onClick = { showReviewScreen = false }) { Text("Back to game", color = Gold) }
