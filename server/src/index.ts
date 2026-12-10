@@ -188,7 +188,7 @@ async function move(request: Request, env: Env, code: string, uid: string) {
     const log = [...(room.moveLog || []), { uci: body.uci, san: played.san, fen: chess.fen(), uid, at: now }];
     const nextPosition: Room["position"] = {
       fen: chess.fen(), turn: (chess.turn() === "w" ? "WHITE" : "BLACK") as "WHITE" | "BLACK",
-      moveNumber: (room.position.moveNumber || 0) + 1, lastMove: played.san,
+      moveNumber: (room.position.moveNumber || 0) + 1, lastMove: `${played.from}-${played.to}`,
       whiteMillis: whiteLeft,
       blackMillis: blackLeft,
       turnStartedAt: now
