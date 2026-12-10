@@ -79,6 +79,7 @@ fun GamePlayScreen(
     onResign: () -> Unit,
     onOfferDraw: () -> Unit,
     onReturnToDashboard: () -> Unit,
+    onReview: () -> Unit,
     onRematch: () -> Unit,
     onNewFiveMinute: () -> Unit
 ) {
@@ -165,6 +166,7 @@ fun GamePlayScreen(
             onRematch = onRematch,
             onNewFiveMinute = onNewFiveMinute,
             onReturnToDashboard = onReturnToDashboard,
+            onReview = onReview,
             moveHistory = moveHistory
         )
     }
