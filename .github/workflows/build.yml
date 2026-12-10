@@ -1,5 +1,9 @@
 name: Honey's Gambit Android Build
 
+concurrency:
+  group: honeys-gambit-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
