@@ -34,7 +34,14 @@ android {
             signingConfig = if (releaseStoreFile != null) signingConfigs.getByName("release") else null
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    val ratingApiBaseUrl = System.getenv("RATING_API_BASE_URL") ?: ""
+    defaultConfig {
+        buildConfigField("String", "RATING_API_BASE_URL", "\"$ratingApiBaseUrl\"")
+    }
     defaultConfig {
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         externalNativeBuild {
