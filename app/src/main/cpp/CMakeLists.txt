@@ -8,6 +8,9 @@ FetchContent_Declare(
     GIT_TAG 028e24b5d52bf652fba036084d9a7040d4020111
     GIT_SHALLOW FALSE
 )
-FetchContent_MakeAvailable(stockfish_android)
+FetchContent_GetProperties(stockfish_android)
+if(NOT stockfish_android_POPULATED)
+    FetchContent_Populate(stockfish_android)
+endif()
 set(STOCKFISH_DIR "${stockfish_android_SOURCE_DIR}/src" CACHE PATH "Stockfish source directory" FORCE)
 add_subdirectory("${stockfish_android_SOURCE_DIR}/android" "${CMAKE_CURRENT_BINARY_DIR}/stockfish")
