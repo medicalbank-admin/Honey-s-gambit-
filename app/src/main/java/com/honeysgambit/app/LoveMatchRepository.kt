@@ -299,6 +299,42 @@ object LoveMatchRepository {
             .addOnFailureListener { onResult(Result.failure(it)) }
     }
 
+    fun settleMatch(code: String, onResult: (Result<Unit>) -> Unit = {}) {
+        val baseUrl = BuildConfig.RATING_API_BASE_URL.trim().trimEnd('/')
+        val user = auth.currentUser
+        if (baseUrl.isBlank() || user == null || user.isAnonymous) {
+            onResult(Result.failure(IllegalStateException("Secure match settlement is not configured.")))
+            return
+        }
+        user.getIdToken(false)
+            .addOnSuccessListener { tokenResult ->
+                Thread {
+                    var connection: HttpURLConnection? = null
+                    val outcome = try {
+                        connection = (URL("$baseUrl/match/$code/settle").openConnection() as HttpURLConnection).apply {
+                            requestMethod = "POST"
+                            connectTimeout = 15_000
+                            readTimeout = 20_000
+                            setRequestProperty("Authorization", "Bearer ${tokenResult.token.orEmpty()}")
+                            setRequestProperty("Content-Type", "application/json")
+                        }
+                        val statusCode = connection.responseCode
+                        val responseText = (if (statusCode in 200..299) connection.inputStream else connection.errorStream)
+                            ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        if (statusCode in 200..299) Result.success(Unit)
+                        else Result.failure(IllegalStateException(
+                            runCatching { JSONObject(responseText).optString("error") }.getOrNull()
+                                ?.takeIf { it.isNotBlank() } ?: "Could not settle match ratings."
+                        ))
+                    } catch (error: Exception) {
+                        Result.failure(error)
+                    } finally { connection?.disconnect() }
+                    Handler(Looper.getMainLooper()).post { onResult(outcome) }
+                }.start()
+            }
+            .addOnFailureListener { onResult(Result.failure(it)) }
+    }
+
     fun observeRoom(code: String, onRoom: (Room?) -> Unit, onError: (String) -> Unit): ValueEventListener {
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
