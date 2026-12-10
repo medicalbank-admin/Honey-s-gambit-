@@ -8,6 +8,21 @@ on:
   workflow_dispatch:
 
 jobs:
+  match-authority:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install and type-check match authority
+        working-directory: server
+        run: |
+          npm install
+          npx tsc --noEmit
+
   android:
     runs-on: ubuntu-latest
     env:
