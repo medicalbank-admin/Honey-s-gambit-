@@ -71,6 +71,7 @@ class AndroidStockfishAnalyzer(context: Context) : StockfishAnalyzer {
             send("isready")
             await("readyok", 60)
             ready = true
+            true
         } catch (_: Exception) {
             ready = false
             false
