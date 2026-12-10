@@ -8,6 +8,11 @@ import com.google.firebase.database.MutableData
 import com.google.firebase.database.Transaction
 import com.google.firebase.database.ValueEventListener
 import java.security.SecureRandom
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
+import android.os.Handler
+import android.os.Looper
 
 /**
  * Firebase transport for private matches.
@@ -227,43 +232,71 @@ object LoveMatchRepository {
         }
     }
 
+    /**
+     * Submit only the UCI move to the match-authority service. The server reloads
+     * the canonical FEN, checks turn/legality, and derives the next FEN itself.
+     * Client-supplied FENs and results are never trusted for rated matches.
+     */
     fun publishPosition(
         code: String,
-        fen: String,
-        nextTurn: String,
-        lastMove: String,
+        uciMove: String,
         whiteMillis: Long,
         blackMillis: Long,
         onResult: (Result<Unit>) -> Unit
     ) {
-        ensureSignedIn { signedIn ->
-            signedIn.onFailure { onResult(Result.failure(it)); return@ensureSignedIn }
-            val positionRef = database.child("rooms").child(code).child("position")
-            positionRef.runTransaction(object : Transaction.Handler {
-                override fun doTransaction(currentData: MutableData): Transaction.Result {
-                    val currentTurn = currentData.child("turn").getValue(String::class.java)
-                        ?: return Transaction.abort()
-                    val nextExpected = if (currentTurn == "WHITE") "BLACK" else "WHITE"
-                    if (nextTurn != nextExpected) return Transaction.abort()
-                    currentData.child("fen").value = fen
-                    currentData.child("turn").value = nextTurn
-                    val oldNumber = currentData.child("moveNumber").getValue(Long::class.java) ?: 0L
-                    currentData.child("moveNumber").value = oldNumber + 1L
-                    currentData.child("lastMove").value = lastMove
-                    currentData.child("whiteMillis").value = whiteMillis.coerceAtLeast(0L)
-                    currentData.child("blackMillis").value = blackMillis.coerceAtLeast(0L)
-                    currentData.child("turnStartedAt").value = currentServerTimeMillis()
-                    return Transaction.success(currentData)
-                }
-                override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
-                    when {
-                        error != null -> onResult(Result.failure(error.toException()))
-                        committed -> onResult(Result.success(Unit))
-                        else -> onResult(Result.failure(IllegalStateException("It is not your turn, or the room update was rejected.")))
-                    }
-                }
-            }, false)
+        if (!code.matches(Regex("[A-HJ-NP-Z2-9]{6}")) || !uciMove.matches(Regex("[a-h][1-8][a-h][1-8][qrbn]?"))) {
+            onResult(Result.failure(IllegalArgumentException("Invalid match code or move.")))
+            return
         }
+        val baseUrl = BuildConfig.RATING_API_BASE_URL.trim().trimEnd('/')
+        if (baseUrl.isBlank()) {
+            onResult(Result.failure(IllegalStateException(
+                "The secure match server has not been deployed yet. Rated online moves are disabled until setup is complete."
+            )))
+            return
+        }
+        val user = auth.currentUser
+        if (user == null || user.isAnonymous) {
+            onResult(Result.failure(IllegalStateException("Please sign in with your email account first.")))
+            return
+        }
+        user.getIdToken(false)
+            .addOnSuccessListener { tokenResult ->
+                Thread {
+                    var connection: HttpURLConnection? = null
+                    val outcome = try {
+                        connection = (URL("$baseUrl/match/$code/move").openConnection() as HttpURLConnection).apply {
+                            requestMethod = "POST"
+                            connectTimeout = 15_000
+                            readTimeout = 25_000
+                            doOutput = true
+                            setRequestProperty("Authorization", "Bearer ${tokenResult.token.orEmpty()}")
+                            setRequestProperty("Content-Type", "application/json")
+                        }
+                        val body = JSONObject()
+                            .put("uci", uciMove)
+                            .put("whiteMillis", whiteMillis.coerceAtLeast(0L))
+                            .put("blackMillis", blackMillis.coerceAtLeast(0L))
+                            .toString()
+                        connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                        val statusCode = connection.responseCode
+                        val responseText = (if (statusCode in 200..299) connection.inputStream else connection.errorStream)
+                            ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        if (statusCode in 200..299) Result.success(Unit)
+                        else {
+                            val message = runCatching { JSONObject(responseText).optString("error") }.getOrNull()
+                                ?.takeIf { it.isNotBlank() } ?: "The secure server rejected this move ($statusCode)."
+                            Result.failure(IllegalStateException(message))
+                        }
+                    } catch (error: Exception) {
+                        Result.failure(error)
+                    } finally {
+                        connection?.disconnect()
+                    }
+                    Handler(Looper.getMainLooper()).post { onResult(outcome) }
+                }.start()
+            }
+            .addOnFailureListener { onResult(Result.failure(it)) }
     }
 
     fun observeRoom(code: String, onRoom: (Room?) -> Unit, onError: (String) -> Unit): ValueEventListener {
