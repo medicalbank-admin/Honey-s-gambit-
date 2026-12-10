@@ -29,9 +29,9 @@ fun GameOverDialog(
     onRematch: () -> Unit,
     onNewFiveMinute: () -> Unit,
     onReturnToDashboard: () -> Unit,
+    onReview: () -> Unit,
     moveHistory: List<String>
 ) {
-    val showReview = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val showPremiumInfo = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     Dialog(
         onDismissRequest = onReturnToDashboard,
@@ -91,7 +91,7 @@ fun GameOverDialog(
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     Button(
-                        onClick = { showReview.value = true },
+                        onClick = onReview,
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                         shape = RoundedCornerShape(9.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = ChessGreen, contentColor = Color.White)
@@ -148,7 +148,6 @@ fun GameOverDialog(
             }
         }
     }
-    if (showReview.value) GameReviewDialog(moveHistory) { showReview.value = false }
     if (showPremiumInfo.value) PremiumSetupNotice { showPremiumInfo.value = false }
 }
 
